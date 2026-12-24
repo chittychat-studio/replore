@@ -1,0 +1,11 @@
+@font-face { font-family: "Gabarito"; font-weight: 400 900; src: url("fonts/gabarito-latin.woff2") format("woff2"); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { overflow: hidden; background: #121c22; }
+#root { position: relative; overflow: hidden; background: #121c22; color: #121c22; font-family: "Gabarito", sans-serif; }
+#set { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.p { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 0 0; }
+.p img { position: absolute; display: block; }
+.ring { position: absolute; border: 2.5px solid #121c22; border-radius: 12px; opacity: 0; }
+#say { position: absolute; background: #fff; font-size: 18px; line-height: 24.3px; }
+#noX { position: absolute; background: #fff; }
+#ptr { position: absolute; left: 0; top: 0; width: 30px; height: 30px; opacity: 0; transform-origin: 4px 3px; }

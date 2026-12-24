@@ -1,45 +1,55 @@
 (function () {
-  var F = window.RF, kf = F.kf, win = F.win, set = F.set, seg = F.seg, W = 1680, H = 848;
-  // typed states 00..23 (two letters a step) and 24 (the whole sentence)
-  var typing = F.$("typing"), types = [];
-  for (var i = 0; i <= 24; i++) { var im = new Image(); im.className = "type"; im.src = "assets/ui/type-" + String(i).padStart(2, "0") + ".jpg"; im.alt = ""; im.style.opacity = 0; typing.appendChild(im); types.push(im); }
-  var wall = F.$("wall"), tpls = [];
-  for (i = 0; i < 12; i++) { im = new Image(); im.className = "tpl"; im.src = "assets/ui/t" + String(i).padStart(2, "0") + ".jpg"; im.alt = ""; im.style.left = 33 + (i % 3) * 549 + "px"; im.style.top = 33 + Math.floor(i / 3) * 355 + "px"; wall.appendChild(im); tpls.push(im); }
+  var F = window.RF, kf = F.kf, win = F.win, set = F.set, seg = F.seg, box = F.$("set"), k = box.dataset.cut, phone = k === "m", wide = k === "w";
+  // layout in page pixels: M margin, C column, Z top of the area under the search bar, A its height
+  var M = phone ? 18 : 20, C = phone ? 354 : wide ? 1280 : 920, TOP = 12, BAR = phone ? 79 : 56, Z = TOP + BAR + (phone ? 14 : 16), A = (phone ? 510 : wide ? 508 : 504) - Z - 12;
+  function el(tag, cls, into) { var e = document.createElement(tag); if (cls) e.className = cls; (into || box).appendChild(e); return e; }
+  // a piece: pictures [name, x, y, width, height] on one layer, made smaller only when it is taller than the area
+  function piece(items) {
+    var p = el("div", "p"), h = 0;
+    items.forEach(function (i) { var im = el("img", "", p); im.src = "assets/pieces/" + i[0] + ".webp"; im.alt = ""; im.style.cssText = "left:" + i[1] + "px;top:" + i[2] + "px;width:" + i[3] + "px;height:" + i[4] + "px" + (i[5] ? ";border-radius:" + i[5] : ""); h = Math.max(h, i[2] + i[4]); });
+    p.s = Math.min(1, A / h); p.x = M + (C - C * p.s) / 2; p.y = Z; p.w = C; return p;
+  }
+  function one(n, h) { return piece([[k + "-" + n, 0, 0, C, h]]); }
+  var cs = C / (phone ? 326 : wide ? 1212 : 852), ch = (phone ? 243.25 : 171.56) * cs, tag = phone ? [14, 113] : [24, 122];
+  var lead = one("lead", phone ? 321.48 : wide ? 391.63 : 385.14), lic = piece([[k + "-card", 0, 0, C, ch], [k + "-lic", 0, ch + 14, C, phone ? 116.25 : 162.94]]);
+    var rows = one("rows", phone ? 347.45 : 412.47), added = one("added", phone ? 347.45 : 412.47), prompt = one("prompt", phone ? 442.34 : wide ? 349.36 : 380.11), guide = one("guide", phone ? 333.56 : wide ? 366.66 : 393);
+  var cols = phone ? 2 : wide ? 4 : 3, g = phone ? 12 : 16, tw = (C - g * (cols - 1)) / cols, th = tw * 322 / 516, wall = [];
+  for (var i = 0; i < (wide ? 8 : 6); i++) wall.push(piece([["t" + i, (i % cols) * (tw + g), Math.floor(i / cols) * (th + g), tw, th, "12px"]]));
+  var r1 = el("div", "ring", lic), r2 = el("div", "ring", lic);
+  function put(e, x, y, w, h) { e.style.left = x + "px"; e.style.top = y + "px"; e.style.width = w + "px"; e.style.height = h + "px"; }
+  put(r1, tag[0] * cs - 5, tag[1] * cs - 5, 195 * cs + 10, 27 * cs + 10); put(r2, (phone ? 16 : 26) - 5, ch + 14 + (phone ? 16 : 23) - 5, 186, 37);
 
-  // the camera, in page coordinates [centre x, centre y, zoom]; one path through the whole search
-  var HOME = [511, 552, 2.1];   // the first frame, and the last: the film repeats without a join
-  var CAM = [[0, HOME], [1.0, HOME], [2.6, [511, 541, 2.2]], [4.7, [511, 541, 2.2]], [5.9, [720, 372, 1.4]], [9.0, [720, 372, 1.4]], [10.1, [690, 440, 2.05]],
-    [13.2, [690, 440, 2.05]], [14.3, [720, 770, 1.36]], [17.9, [720, 770, 1.36]], [18.8, [720, 940, 1.42]], [20.6, [720, 940, 1.42]], [21.5, [720, 505, 1.95]], [23.3, [720, 505, 1.95]], [24.3, [720, 610, 1.95]], [26, [720, 610, 1.95]]];
-  var GUIDE = [[25.7, [720, 330, 1.38]], [26.8, [720, 330, 1.38]], [29.0, [720, 700, 1.38]], [30, [720, 700, 1.38]]];
-  // the pointer, in page coordinates, and when it clicks
-  var PTR = [[3.7, [980, 640]], [4.5, [800, 498]], [14.4, [900, 860]], [15.2, [634, 698]], [16.0, [634, 698]], [16.9, [1240, 800]], [18.9, [1240, 1000]], [19.9, [1222, 1022]], [21.6, [900, 760]], [24.4, [900, 760]], [25.0, [540, 698]]];
-  var CLICKS = [4.62, 15.35, 17.05, 20.35, 25.15];
-  var PAGES = [["p1", 0, 4.72], ["p2", 4.72, 15.42], ["p3", 15.42, 17.12], ["p4", 17.12, 20.42], ["p5", 20.42, 25.6], ["p6", 25.6, 30.1]];
+  // the search bar stays for the whole film
+  var bar = piece([[k + "-bar", 0, 0, C, BAR]]); bar.style.opacity = 1; bar.style.transform = "translate(" + M + "px," + TOP + "px)";
+  var say = el("div", "", bar), noX = el("div", "", bar); say.id = "say"; noX.id = "noX";
+  put(say, 20, phone ? 14 : 13, phone ? 270 : C - 90, phone ? 55 : 32); say.style.paddingTop = "3px"; put(noX, C - 60, 8, 50, BAR - 16);
+  var IDEA = "an invoicing app with Stripe payments and login";
 
-  function view(id, v) {   // keep the page's edges outside the window
-    var z = v[2], hw = W / 2 / z, hh = H / 2 / z, x = Math.min(Math.max(v[0], hw), 1440 - hw), y = Math.min(Math.max(v[1], hh), 1080 - hh);
-    set(id, { tr: "translate(" + (W / 2 - x * z) + "px," + (H / 2 - y * z) + "px) scale(" + z + ")" }); return [x, y, z];
+  var ptr = document.createElementNS("http://www.w3.org/2000/svg", "svg"); ptr.id = "ptr"; ptr.setAttribute("viewBox", "0 0 24 24");
+  ptr.innerHTML = '<path d="M3.2 2.4 19.6 12l-7.2 1.7-3.6 6.6z" fill="#121c22" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>'; box.appendChild(ptr);
+
+  // [piece, comes in, is gone]
+  var SHOW = [[lic, 4.0, 8.6], [rows, 8.6, 11.25], [added, 11.05, 13.6], [prompt, 13.6, 18.6], [guide, 18.6, 23.1]];
+  function at(p, x, y) { return [p.x + x * p.s, p.y + y * p.s]; }
+  var add = phone ? at(rows, 100, 300) : at(rows, C - 94, 126), claude = phone ? at(prompt, 180, 286) : at(prompt, wide ? 230 : 170, wide ? 299 : 330);
+  var PTR = [[9.4, [add[0] - (phone ? 40 : 200), add[1] + (phone ? 60 : 150)]], [10.7, add], [12.2, add], [14.6, [claude[0] + (phone ? 90 : 260), claude[1] + 60]], [16.6, claude], [18, claude]];
+  var CLICKS = [11.0, 17.1];
+  function show(p, t, a, b, quickIn, quickOut) {
+    var i = quickIn ? seg(t, a, a + .2, "out") : seg(t, a + .12, a + .85, "out"), o = quickOut ? (t >= b ? 1 : 0) : seg(t, b - .38, b, "io");
+    var g = quickIn ? 1 : .965 + .035 * i;   // grows from its top edge: always inside the frame, however tall
+    set(p, { op: i * (1 - o), x: p.x + (p.w * p.s * (1 - g)) / 2, y: p.y + 10 * (1 - (quickIn ? 1 : i)) - 8 * o, s: p.s * g });
   }
   function renderAt(t) {
-    var cam = kf(t, CAM), g = kf(t, GUIDE), v;
-    PAGES.forEach(function (p) {
-      var on = t >= p[1] && t < p[2], fade = p[0] === "p2" || p[0] === "p5" || p[0] === "p6" ? .22 : 0;
-      if (p[0] === "p1" && t > 32) { set("p1", { op: 1 }); view("p1", HOME); F.$("p1").style.zIndex = 1; return; }
-      set(p[0], { op: on ? (fade ? seg(t, p[1], p[1] + fade, "out") : 1) : (fadeUnder(p, t) ? 1 : 0) });
-      F.$(p[0]).style.zIndex = on ? 2 : 1;
-      var q = view(p[0], p[0] === "p6" ? g : t > 30.2 ? HOME : cam); if (on) v = q;
-    });
-    var n = t < 1.5 ? 0 : t >= 3.75 ? 24 : Math.min(23, Math.floor((t - 1.5) / 2.25 * 24));
-    types.forEach(function (im, i) { im.style.opacity = t >= 1.2 && t < 32 && i === n ? 1 : 0; });
-    // pointer
-    v = v || cam; var p = kf(t, PTR), shown = Math.max(win(t, 3.7, 5.0, .25, .2), win(t, 14.4, 17.7, .25, .3), win(t, 18.9, 20.8, .25, .2), win(t, 24.4, 25.55, .25, .15)), press = 0;
-    CLICKS.forEach(function (c) { press = Math.max(press, Math.min(seg(t, c - .12, c, "io"), 1 - seg(t, c, c + .2, "out"))); });
-    var ptr = F.$("ptr"); ptr.style.zIndex = 5; set(ptr, { op: shown, x: W / 2 + (p[0] - v[0]) * v[2] - 8, y: H / 2 + (p[1] - v[1]) * v[2] - 6, s: 1 - .2 * press });
-    // the wall of templates
-    var wo = Math.min(seg(t, 29.9, 30.15, "out"), 1 - seg(t, 32.45, 32.97, "io")); wall.style.zIndex = 3; set(wall, { op: wo });
-    tpls.forEach(function (im, i) { var a = 29.95 + i * .06, k = seg(t, a, a + .6, "out"); set(im, { op: k, y: 60 * (1 - k) - 520 * seg(t, 30.9, 33.0, "io") }); });
+    // the first frame is the last one: the film repeats without a join
+    if (t < 15) show(lead, t, -5, 4.05); else show(lead, t, 28.85, 99);
+    SHOW.forEach(function (s) { show(s[0], t, s[1], s[2], s[0] === added, s[0] === rows); });
+    wall.forEach(function (p, i) { show(p, t, 23.05 + i * .09, 27.3); });
+    set(r1, { op: win(t, 5.3, 8.6, .3, .2) }); set(r2, { op: win(t, 6.0, 8.6, .3, .2) });
+    var n = t < 26.95 || t >= 28.6 ? IDEA.length : Math.floor(seg(t, 27.15, 28.6, "lin") * IDEA.length);
+    say.textContent = n ? IDEA.slice(0, n) : "What do you want to build?"; say.style.color = n ? "#121c22" : "#58666d"; noX.style.opacity = n ? 0 : 1;
+    var p = kf(t, PTR), press = 0, on = Math.max(win(t, 9.5, 12.0, .3, .3), win(t, 15.3, 18.2, .3, .3));
+    CLICKS.forEach(function (c) { press = Math.max(press, Math.min(seg(t, c - .14, c, "io"), 1 - seg(t, c, c + .24, "out"))); });
+    set(ptr, { op: on, x: p[0] - 4, y: p[1] - 3, s: 1 - .16 * press });
   }
-  // the page before stays underneath while the next one fades in
-  function fadeUnder(p, t) { return t >= p[2] && t < p[2] + .24; }
   F.drive("root", renderAt);
 })();
