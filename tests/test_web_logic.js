@@ -342,7 +342,7 @@ console.log("prd ok:", f.join(" | "));
     assert.ok(!h.includes("Package license"), "same license as the repo: no extra line");
     assert.ok(h.includes("doesn't change the ranking"));
     h = s.trustHtml(gh, { scorecard: { status: "ok", score: 5 }, package: { ...tr.package, licenses: ["GPL-3.0"], advisories: [], advisoryCount: 0 } }, "MIT", "a/b");
-    assert.ok(h.includes("</svg>none known") && h.includes("Package license") && h.includes("the repo says MIT"));
+    assert.ok(h.includes("</svg>none known") && h.includes("Package license") && h.includes("the GitHub repo says MIT"));
     h = s.trustHtml({ limited: true }, null, "MIT", "a/b");   // function down + GitHub limit
     assert.ok(h.includes("couldn't check") && h.includes("hourly limit") && !h.includes("/10"));
     h = s.trustHtml(gh, { scorecard: { status: "none" }, package: { status: "none" } }, "MIT", "a/b");

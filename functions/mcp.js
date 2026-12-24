@@ -128,7 +128,7 @@ async function callCheck(a, get, fetchImpl) {
     const n = r.known_vulnerabilities;
     return [`[${md(r.name)}](${r.url})${r.archived ? " (archived: no longer maintained)" : ""}`,
       `- Security: ${r.security_score != null ? r.security_score + "/10 on OpenSSF Scorecard" + (r.maintained_score != null ? ", maintained " + r.maintained_score + "/10" : "") : r._none.score ? "not scored by OpenSSF Scorecard yet" : no}`,
-      `- Known vulnerabilities: ${n != null ? (n ? n + " in " + md(r.package) + ": " + r.advisories.map((x) => `[${x}](https://osv.dev/vulnerability/${x})`).join(", ") : "none known in " + md(r.package)) : r._none.pkg ? "no published package matched this repo" : no}`,
+      `- Known vulnerabilities: ${n != null ? (n ? n + " in " + md(r.package) + ": " + r.advisories.map((x) => `[${x}](https://osv.dev/vulnerability/${x})`).join(", ") : "none known in " + md(r.package)) : r._none.pkg ? "no published package matched this GitHub repo" : no}`,
       ...(r.install ? ["- Install: `" + r.install + "`"] : []), `- Licence: ${md(r.licence)}. ${r.licence_meaning}`, `- Latest release: ${r.latest_release ? md(r.latest_release) : no}. Last updated ${r.last_updated}`].join("\n");
   }).join("\n\n") + "\n\nSources: GitHub, OpenSSF Scorecard, deps.dev, OSV.dev. For information only.";
   return say(GUARD + "\n\n" + text, { repos: rows.map(({ _none, ...r }) => r) });

@@ -56,7 +56,7 @@ Docs: [Submit your plugin](https://claude.com/docs/plugins/submit), [pre-submiss
 ### Listing copy (paste as is)
 
 - **Name:** Replore
-- **One-line description:** The repo scout for vibe coders: find the open-source GitHub repos that fit what you are building.
+- **One-line description:** The GitHub repo scout for vibe coders: find the open-source GitHub repos that fit what you are building.
 - **Category:** Development
 - **Tags:** github, open-source, repo-search, discovery, licenses, vibe-coding, mcp
 - **Long description:**
