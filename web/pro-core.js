@@ -6,9 +6,9 @@
 // PRO_URL / PRO_URL_YEAR: Stripe Payment Links (monthly / yearly), optionally with ?prefilled_promo_code=CODE.
 // PRO_PRICE_WAS / PRO_PRICE_YEAR_WAS: an old price shown struck through before PRO_PRICE / PRO_PRICE_YEAR (empty = hidden).
 // PRO_OFFER: one offer line (empty = hidden).
-var PRO_URL="https://buy.stripe.com/cNifZk7PYeTzeAMd5OgrS02", PRO_URL_YEAR="https://buy.stripe.com/3cI7sO2vEdPv78kd5OgrS03?prefilled_promo_code=YEAR50";   // owner 2026-10-25   // the owner pastes the two Stripe Payment Links here (yearly with ?prefilled_promo_code=CODE)
-var PRO_PRICE="8 USD a month", PRO_PRICE_WAS="", PRO_PRICE_YEAR="36 USD for your first year", PRO_PRICE_YEAR_WAS="72 USD",
-  PRO_OFFER="Launch offer: pay yearly and your first year is half price, 36 USD instead of 72. Cancel any time.";   // owner's copy 2026-10-24; checked on Stripe 2026-10-25: YEAR50 makes the first year 36, then 72
+var PRO_URL="https://buy.stripe.com/cNifZk7PYeTzeAMd5OgrS02", PRO_URL_YEAR="https://buy.stripe.com/3cI7sO2vEdPv78kd5OgrS03";   // owner 2026-10-25   // the owner pastes the two Stripe Payment Links here (yearly with ?prefilled_promo_code=CODE)
+var PRO_PRICE="8 USD a month", PRO_PRICE_WAS="", PRO_PRICE_YEAR="72 USD a year", PRO_PRICE_YEAR_WAS="",
+  PRO_OFFER="";   // checked on Stripe 2026-12-24: code YEAR50 is rejected as invalid and the yearly checkout charges 72, so no half-price offer is shown
 // RS94: Stripe customer portal login link (Stripe dashboard, Settings, Billing, Customer portal), shown next to "Delete my account"
 // so a signed-in user can cancel; empty = the page says to write to hello@cardzo.co.in instead.
 var PRO_PORTAL_URL="";

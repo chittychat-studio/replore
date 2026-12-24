@@ -44,9 +44,9 @@ def test_no_redirects_file_for_domain_redirects():
 def test_404_page_in_the_site_look():
     """RS80: a 404 page exists (Pages then answers unknown paths with 404), in the site's fonts and theme, linking home."""
     html = (WEB / "404.html").read_text(encoding="utf-8")
-    assert re.search(r'<script src="/theme\.js(\?v=[0-9a-f]{10})?"></script>', html) and 'href="/fonts.css"' in html and 'href="/page.css"' in html
+    assert re.search(r'<script src="/theme\.js(\?v=[0-9a-f]{10})?"></script>', html) and 'href="/fonts.css?v=' in html and 'href="/site.css?v=' in html
     assert 'href="/"' in html and '<meta name="robots" content="noindex">' in html
-    assert (WEB / "page.css").exists()
+    assert (WEB / "site.css").exists()
 
 
 def test_headers_rule_covers_every_page():
@@ -68,7 +68,7 @@ def test_secondary_pages_follow_the_house_rules():
         visible = re.sub(r"<!--.*?-->|<style.*?</style>|<script.*?</script>", "", html, flags=re.S)
         assert "—" not in visible, p.name
         assert '<html lang="en">' in html and 'name="viewport"' in html, p.name
-    css = (WEB / "page.css").read_text(encoding="utf-8")
+    css = (WEB / "site.css").read_text(encoding="utf-8")
     assert "http" not in css   # self-hosted fonts only (RS33)
 
 
@@ -132,6 +132,8 @@ def test_secondary_page_scripts_carry_the_current_hash():
         html = (WEB / page).read_text(encoding="utf-8")
         for s in scripts:
             assert 'src="/%s?v=%s"' % (s, stamp_assets.asset_hash(s)) in html, (page, s)
+        for s in stamp_assets.STYLES:
+            assert 'href="/%s?v=%s"' % (s, stamp_assets.asset_hash(s)) in html, (page, s)
 
 
 def test_handoff_prompts_carry_the_data_guard():
@@ -154,12 +156,12 @@ def test_pro_page_is_static_csp_safe_and_linked():
     html = (WEB / "pro.html").read_text(encoding="utf-8")
     js = (WEB / "pro.js").read_text(encoding="utf-8")
     core = (WEB / "pro-core.js").read_text(encoding="utf-8")
-    css = (WEB / "page.css").read_text(encoding="utf-8")
+    css = (WEB / "site.css").read_text(encoding="utf-8")
     assert '<link rel="canonical" href="' + CANON + 'pro">' in html
     assert CANON + "pro</loc>" in (WEB / "sitemap.xml").read_text(encoding="utf-8")
     assert 'href="/pro">' in (WEB / "index.html").read_text(encoding="utf-8")
     assert re.search(r'<script src="/pro-core\.js\?v=[0-9a-f]{10}" defer></script>\s*<script src="/pro\.js\?v=[0-9a-f]{10}" defer></script>', html)
-    for s in ("Leo, <em>Pro</em>", "What Pro adds",   # RS99
+    for s in ("Get it live faster",   # RS103
               "<b>No daily limit</b>", 'id="ppPlanY"', "Sold by Stripe. Cancel any time.", 'id="ppCardY"', ">Get Pro yearly<", 'id="ppKeyBox"',
               'placeholder="Paste it here"', "Pro is on for this browser", ">Remove key</button>", "Pro is not on sale yet.",
               "Stays in this browser. I check it with Stripe, who sold it to you, and never keep it.",
@@ -170,7 +172,7 @@ def test_pro_page_is_static_csp_safe_and_linked():
     assert re.findall(r'fetch\("([^"]+)"', js) == ["/api/pro/claim"] and "innerHTML" not in js + core
     assert "https://" not in js and "history.replaceState" in js
     assert "—" not in js + core and not BANNED.search(js + core)
-    for sel in (".pp-buy{", ".pro-have{", ".pro-in input{", ".pro-save{", ".pro-copy{", ".pp-ask .link-btn{"):
+    for sel in (".pro-have{", ".pro-in input{", ".pro-save{", ".pro-copy{", ".pp-ask .link-btn{"):
         rule = css[css.index(sel):css.index("}", css.index(sel))]
         assert "min-height:44px" in rule, sel
-    assert "@media (max-width:560px)" in css and ".sr-only{" in css
+    assert "@media (max-width:860px)" in css and ".sr-only{" in css

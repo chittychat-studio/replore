@@ -22,8 +22,25 @@ const s = {};
 // RS87: an in-memory localStorage (empty, like the old stub) so the Pro-key plumbing can be exercised
 const LS = { m: {}, getItem(k){ return Object.prototype.hasOwnProperty.call(this.m, k) ? this.m[k] : null; }, setItem(k, v){ this.m[k] = String(v); }, removeItem(k){ delete this.m[k]; } };
 new Function("document", "localStorage",
-  code + "; this.keywordQueries=keywordQueries; this.exploreLinks=exploreLinks; this.rankByFit=rankByFit; this.fitScore=fitScore; this.whyRelevant=whyRelevant; this.esc=esc; this.lu=lu; this.freeText=freeText;" +
+  code + "; this.keywordQueries=keywordQueries; this.ideaParts=ideaParts; this.partOf=partOf; this.partHits=partHits; this.leoPick=leoPick; this.exploreLinks=exploreLinks; this.rankByFit=rankByFit; this.fitScore=fitScore; this.whyRelevant=whyRelevant; this.esc=esc; this.lu=lu; this.freeText=freeText;" +
   " this.keep=keep; this.ragRan=ragRan; this.hasDesc=hasDesc; this.descHtml=descHtml; this.plainDesc=plainDesc; this.clean=clean; this.harmful=harmful; this.harmfulRepo=harmfulRepo; this.prdFeatures=prdFeatures; this.trendingQuery=trendingQuery; this.trendRows=trendRows; this.feedbackUrl=feedbackUrl; this.feedbackPayload=feedbackPayload; this.agoText=agoText; this.cardHtml=cardHtml; this.recentKey=recentKey; this.recentFind=recentFind; this.recentAdd=recentAdd; this.CACHE_V=CACHE_V; this.bm25Scores=bm25Scores; this.repoText=repoText; this.rrfOrder=rrfOrder; this.hybridOrder=hybridOrder; this.confirmQueries=confirmQueries; this.ghQuery=ghQuery; this.sigTokens=sigTokens; this.resultSummary=resultSummary; this.trustRow=trustRow; this.trustHtml=trustHtml; this.ghShape=ghShape; this.lastPage=lastPage; this.installCmd=installCmd; this.snapHtml=snapHtml; this.cleanLang=cleanLang; this.relaxedQueries=relaxedQueries; this.sellConflict=sellConflict; this.sellSummary=sellSummary; this.filterBar=filterBar; this.trustScore=trustScore; this.trustOrder=trustOrder; this.trustSort=trustSort; this.sortBox=sortBox; this.TRUST_RANK_NOTE=TRUST_RANK_NOTE; this.__trust=__trust; this.proKeyHeader=proKeyHeader; this.proKeyGet=proKeyGet; this.PRO_KEY=PRO_KEY; this.proKeySave=proKeySave; this.proKeyRemove=proKeyRemove; this.proUrlOk=proUrlOk; this.PRO_URL=PRO_URL; this.PRO_URL_YEAR=PRO_URL_YEAR; this.PRO_PRICE=PRO_PRICE; this.PRO_PRICE_YEAR=PRO_PRICE_YEAR; this.PRO_PRICE_WAS=PRO_PRICE_WAS; this.PRO_PRICE_YEAR_WAS=PRO_PRICE_YEAR_WAS; this.PRO_OFFER=PRO_OFFER; this.proButtons=proButtons; this.proReveal=proReveal; this.proConfig=proConfig; this.creditLine=creditLine; this.aiNote=aiNote; this.creditsOk=creditsOk; this.gateLine=gateLine; this.AI_USED_UP=AI_USED_UP;").call(s, document, LS);
+
+// RS103: the parts of an idea, which part a repo serves, and Leo's one starting point
+{ const P = s.ideaParts("an invoicing app with Stripe payments and login");
+  assert.deepStrictEqual(P, ["invoicing", "stripe payments", "login"]);
+  assert.deepStrictEqual(s.ideaParts("a chatbot that answers questions from my PDFs"), []);   // one idea is not split
+  assert.deepStrictEqual(s.ideaParts("a website and an app"), []);                              // the shell is not a part
+  const row = (name, spdx, stars, desc, o) => Object.assign({ name, spdx, stars, desc, lang: "TypeScript", topics: [], part: 0 }, o);
+  assert.deepStrictEqual(s.partHits(row("a/b", "MIT", 1, "Online payments"), "stripe payments"), ["payments"]);   // plural meets plural
+  assert.strictEqual(s.partOf(row("a/pay", "MIT", 1, "Take a payment"), P, []), 1);
+  assert.strictEqual(s.partOf(row("a/zzz", "MIT", 1, "Nothing shared", { q: 2 }), P, ["invoicing", "stripe payments", "login"]), 2);   // else the search that found it
+  assert.strictEqual(s.partOf(row("a/zzz", "MIT", 1, "Nothing shared", { q: 3 }), P, ["invoicing", "stripe payments", "login", "x"]), -1);
+  const agpl = row("big/one", "AGPL-3.0", 9000, "x"), ok = row("small/one", "MIT", 100, "x");
+  const got = s.leoPick([agpl, ok], P); assert.strictEqual(got.row, ok); assert.strictEqual(got.skipped, agpl);
+  assert.strictEqual(s.leoPick([agpl], P), null);                                                // no safe repo, no pick
+  assert.strictEqual(s.leoPick([row("a/awesome-x", "MIT", 9, "x"), row("a/docs", "MIT", 9, "x", { lang: "" }), row("a/off", "MIT", 9, "x", { left: 1 }), row("a/other", "MIT", 9, "x", { part: 2 })], P), null);
+  assert.strictEqual(s.leoPick([row("small/two", "MIT", 5, "x"), row("low/one", "GPL-3.0", 3, "x")], P).skipped, null);   // only a more popular repo is worth naming
+  console.log("leo pick ok"); }
 
 // RS16: iOS excludes macOS
 // RS16: expansions are specific on-topic phrases, never a bare category (live regression: "website" -> "frontend framework"
@@ -266,7 +283,7 @@ console.log("prd ok:", f.join(" | "));
   const h = s.cardHtml({name:"ow<n>/re\"po", stars:1200, forks:30, spdx:"MIT", pushed:"2026-10-01", url:"https://github.com/a/b",
     desc:"<img src=x>", topics:["ok-topic","<bad>"], starter:false, rel:0}, 0, []);
   assert.ok(!h.includes("<img") && !h.includes("<bad>") && !h.includes("ow<n>"), "repo text must be escaped");
-  assert.ok(!h.includes("class=\"topics\"") && h.includes("top1") && h.includes("pick-cb") && h.includes("rc-gh") && !h.includes("rc-tools"));   // RS63 card A; a bad name gets no tools
+  assert.ok(!h.includes("class=\"topics\"") && h.includes("pick-cb") && h.includes("rc-gh") && !h.includes("rc-tools"));   // RS63 card A; a bad name gets no tools
   const ok = s.cardHtml({name:"vercel/next.js", stars:1, forks:9, spdx:"MIT", pushed:"2026-10-01", url:"https://github.com/vercel/next.js", desc:"x", topics:[], starter:false, rel:0}, 0, []);
   assert.ok(ok.includes("rc-tools") && (ok.match(/class="rc-tool"/g) || []).length === 3 && ok.includes("rc-also") && !ok.includes("forks"));   // fake DOM blanks esc(): structure only   // fake DOM: esc() yields "" here, so check structure only
   // RS67 compact card: bookmark = Add to plan, a Details button, extras kept hidden for the side panel, safe filter data
@@ -349,7 +366,7 @@ console.log("prd ok:", f.join(" | "));
   const root = { cloneNode: () => ({ innerHTML: "saved", querySelectorAll: q => q === "details.trust" ? [det] : [] }) };
   assert.strictEqual(s.snapHtml(root), "saved");
   assert.ok(!("open" in det.attrs) && body.innerHTML === "" && !("data-done" in body.attrs));
-  assert.strictEqual(s.CACHE_V, "16");   // 16: compact card + filter panel (RS67)
+  assert.strictEqual(s.CACHE_V, "17");   // 16: compact card + filter panel (RS67)
   console.log("trust ok"); }
 
 // RS56: the shared web/plugin cases — GitHub shaping and the panel's wording (tests/test_trust.py runs the same file)
@@ -442,7 +459,7 @@ const GOOD = "rp.sub_1QabcDEF234ghiJKL.0123456789abcdef";
 
 // RS89: Leo, Pro window logic. Two Stripe Payment Links, offer line, key save / reveal / remove; hidden until PRO_URL
 { assert.ok(s.proUrlOk(s.PRO_URL, "replore.cardzo.co.in"), "owner's monthly Stripe link (2026-10-25) passes the live-host check");
-  assert.ok(s.proUrlOk(s.PRO_URL_YEAR, "replore.cardzo.co.in") && /prefilled_promo_code=YEAR50$/.test(s.PRO_URL_YEAR), "yearly link carries the launch code");
+  assert.ok(s.proUrlOk(s.PRO_URL_YEAR, "replore.cardzo.co.in") && !/promo/.test(s.PRO_URL_YEAR), "no launch code: Stripe rejects YEAR50 (checked 2026-12-24)");
   // Stripe Payment Links only, with at most a prefilled promotion code
   ["https://buy.stripe.com/aEU5kE0Ab1cd", "https://buy.stripe.com/aEU5kE0Ab1cd?prefilled_promo_code=FIRST399",
    "https://buy.stripe.com/test_aEU5kE0Ab1cd", "https://buy.stripe.com/x?prefilled_promo_code=LAUNCH_50-A"].forEach(u => assert.ok(s.proUrlOk(u), u));
@@ -455,14 +472,14 @@ const GOOD = "rp.sub_1QabcDEF234ghiJKL.0123456789abcdef";
   assert.ok(s.proUrlOk("https://buy.stripe.com/test_abc", "localhost"));
   // the owner's shipped copy
   assert.strictEqual(s.PRO_PRICE, "8 USD a month"); assert.strictEqual(s.PRO_PRICE_WAS, "");
-  assert.strictEqual(s.PRO_PRICE_YEAR, "36 USD for your first year"); assert.strictEqual(s.PRO_PRICE_YEAR_WAS, "72 USD");
-  assert.strictEqual(s.PRO_OFFER, "Launch offer: pay yearly and your first year is half price, 36 USD instead of 72. Cancel any time.");
+  assert.strictEqual(s.PRO_PRICE_YEAR, "72 USD a year"); assert.strictEqual(s.PRO_PRICE_YEAR_WAS, "");
+  assert.strictEqual(s.PRO_OFFER, "");   // RS103: only what Stripe charges
   [s.PRO_PRICE, s.PRO_PRICE_WAS, s.PRO_PRICE_YEAR, s.PRO_PRICE_YEAR_WAS, s.PRO_OFFER].forEach(x => assert.ok(!/—/.test(x) && !/[\u{1F000}-\u{1FAFF}☀-➿]/u.test(x), x));
   // buttons: nothing while PRO_URL is empty; monthly only; both
   const M = "https://buy.stripe.com/mon01", Y = "https://buy.stripe.com/year01?prefilled_promo_code=YEAR50";
-  { const live = s.proButtons(s.proConfig());   // owner's links 2026-10-25: both buttons on, the yearly one with the launch price
+  { const live = s.proButtons(s.proConfig());   // owner's links 2026-10-25: both buttons on, at the prices Stripe charges
     assert.ok(live.on && live.month.href === s.PRO_URL && live.month.price === "8 USD a month");
-    assert.ok(live.year.href === s.PRO_URL_YEAR && live.year.price === "36 USD for your first year" && live.year.was === "72 USD" && /half price/.test(live.offer)); }
+    assert.ok(live.year.href === s.PRO_URL_YEAR && live.year.price === "72 USD a year" && live.year.was === "" && live.offer === ""); }
   let b = s.proButtons({ url: M, price: "3.99 USD for your first month", priceYear: "72 USD a year", was: "8 USD", offer: "" });
   assert.ok(b.on && b.month.href === M && b.month.label === "Get a key, " && b.month.price === "3.99 USD for your first month" && b.month.was === "8 USD");
   assert.strictEqual(b.year, null, "yearly button hidden without PRO_URL_YEAR"); assert.strictEqual(b.offer, "", "offer line hidden when empty");

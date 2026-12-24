@@ -313,16 +313,9 @@ export async function routedJudge(query, repos, env, fetchImpl = fetch, budgetMs
 // tapping the same quick pick don't spend AI allowance. Only these fixed texts are cached — never what a visitor
 // types — so nothing a user writes is stored. Must match EXAMPLES in web/app.js (tested).
 export const EXAMPLE_QUERIES = [
-  "a portfolio website with smooth scroll animations",
-  "landing page for my SaaS in Next.js, I'll sell it",
-  "my first iPhone app, a habit tracker",
-  "a diet and calorie tracking app",
-  "a chatbot that answers questions from my PDFs, Python",
-  "dashboard to show my sales spreadsheet as charts",
-  "a simple 2D browser game engine for beginners",
-  "offline maps for my trip planner app",
-  "learn web security by hacking a practice app",
-  "generate PowerPoint decks from my notes",
+  "an invoicing app with Stripe payments and login",
+  "a chatbot that answers questions from my PDFs",
+  "a React admin dashboard starter",
 ];
 const EXAMPLE_SET = new Set(EXAMPLE_QUERIES);
 const CACHE_TTL = 86400;

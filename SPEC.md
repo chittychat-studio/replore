@@ -1688,6 +1688,33 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   else. Pre-launch: Stack, Platform (games), Audience (not for store apps, where it changes nothing), Data, Payments.
   Post go-live: Stack, Platform (games), Data, Payments. Budget and Players never show there. Changing a filter
   updates the list at once (the groups ease in; none under reduced motion); answers are shared with Launch stack.
+- **RS103** The story redesign (owner 2026-12-24: "a brand new website", "goes like a story and minimal user clicks", "blue
+  is flashy", "change the icon, keep it simple but catchy"). Where this rule and an older look or layout rule disagree
+  (RS24, RS35, RS47, RS54, RS61 to RS65, RS67, RS68, RS71, RS72, RS76, RS89, RS92, RS99, RS101, RS102, RS28a, RS30, RS36), this one wins.
+  **Look.** One light look, one stylesheet (`web/site.css`) for every page, one type family (Gabarito; JetBrains Mono for
+  code only). Mist blue taken from Leo's slate panels is the brand field, ink is the action colour, white is where the
+  work happens. Green, amber and red mean only what a licence allows. No gradients, glows, small capital labels above
+  headings, decorative icons, particles or carousels. Leo is the owner's Flow-made scout set (`web/leo/*.webp`): one pose
+  per job. The icon is Leo's face: a dark visor, two smiling eyes and an antenna.
+  **Home, in order.** The search and three examples (tapping an example runs it); one real idea in three steps with real,
+  dated results; trending as a plain list of five (three on phones) where a tap finds similar repos, fetched only when
+  the list is near the screen; the coding-tool setup, each tool opening its own steps; the launch planner; Free and Pro;
+  four questions. The menu has five entries. Everything else is in the footer.
+  **Results.** Searching folds the home page away and keeps the search bar at the top, so the answer starts under it.
+  Leo packs **one** starting point (`leoPick`): the best-ranked repo for the main part of the idea that is free for
+  commercial use, has a main language, is not an awesome list and passed the relevance check. No such repo, no pick, and
+  the page says so. It names a more popular repo that lost on licence, and says which other parts of the idea the pick's
+  own GitHub text does and does not mention (`coverHtml`); it never claims a feature is covered. An idea joined by and,
+  with, plus or & is split into parts (`ideaParts`, the RS16a split) and each part is a button above the list. Ranking,
+  filters, sorting, the trust check and the AI check are unchanged. "Select all shown" is retired: a plan built on
+  everything is a worse plan.
+  **The satchel.** The bar at the bottom shows what is in the plan, each repo removable, and "Get the build plan in"
+  Claude, ChatGPT or Gemini, one tap each; Preview prompt opens the plan window. Phones show one button, Get build plan.
+  So an idea reaches the visitor's AI in three actions: type, Enter, choose the AI.
+  **Pro** lives on `/pro` only (the window is gone). Prices shown are the ones Stripe charges: on 2026-12-24 Stripe
+  rejected the launch code, so the yearly plan shows its full price and no first-year offer until a code works.
+  **Motion.** Each part of the story arrives once as it scrolls in, a repo you add flies into the satchel, windows and the
+  side panel ease in; transform and opacity only, nothing under reduced motion.
 - **RX1** Scraping github.com HTML, or any non-API source.
 - **RX2** Caching results on disk. (Scope: the plugin and its scripts. A server-side index of repo metadata is allowed only as RS42 Phase 2, after its gates.)
 - **RX3** Ranking by forks, trending or download counts. (Relevance, stars and license-freedom are the only
