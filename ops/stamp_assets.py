@@ -12,11 +12,27 @@ STYLES = ("fonts.css", "site.css")   # RS103: the same two stylesheets on every 
 SECONDARY = {"evals.html": ("theme.js", "evals.js"), "404.html": ("theme.js",),
              "guides.html": ("theme.js", "guides.js")}  # RS84, RS104: loaded by absolute path
 
+FILM = tuple(n + e for n in ("tour", "tour-mid", "tour-phone") for e in (".mp4", ".webp"))   # RS107: one stamp for the home film
+
 
 def asset_hash(name):
     # line endings normalised, so a Windows checkout (CRLF) and CI (LF) agree
     text = (WEB / name).read_bytes().replace(b"\r\n", b"\n")
     return hashlib.sha256(text).hexdigest()[:10]
+
+
+def film_hash():
+    return hashlib.sha256(b"".join((WEB / n).read_bytes() for n in FILM)).hexdigest()[:10]
+
+
+def stamp_film():
+    """homepage.js picks the film's cut, so its stamp lives there; the first poster is in index.html."""
+    for name, pat in (("homepage.js", r'(V="\?v=)[0-9a-f]+(")'), ("index.html", r'(poster="tour\.webp\?v=)[0-9a-f]+(")')):
+        path = WEB / name
+        text, n = re.subn(pat, r"\g<1>" + film_hash() + r"\g<2>", path.read_bytes().decode("utf-8"))
+        if n != 1:
+            raise SystemExit("expected the film stamp once in %s, found %d" % (name, n))
+        path.write_bytes(text.encode("utf-8"))
 
 
 def stamp(text, attr, prefix, name, where):
@@ -28,6 +44,7 @@ def stamp(text, attr, prefix, name, where):
 
 
 def main():
+    stamp_film()   # first: it changes homepage.js, which is hashed next
     for page, scripts, prefix in [("index.html", ASSETS, "")] + [(p, s, "/") for p, s in SECONDARY.items()]:
         path = WEB / page
         text = path.read_text(encoding="utf-8")
