@@ -1114,7 +1114,7 @@
    "repo": "a/b",
    "contains": [
     "not scored by OpenSSF Scorecard yet",
-    "no published package matched this repo"
+    "no published package matched this GitHub repo"
    ],
    "absent": [
     "Install"
