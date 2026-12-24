@@ -1,98 +1,122 @@
-# Listing Replore (SPEC RS86)
+# Listing Replore (SPEC RS86, RS105)
 
-Owner steps to list Replore in Anthropic's plugin directory and the official MCP registry, with the copy ready to
-paste. Written 2026-10-23 from the live docs (links at each step); recheck a step's page if a screen looks different.
-Nothing here is submitted yet: every step below is the owner's.
+Owner steps to list Replore in ChatGPT, Claude and Antigravity, then the official MCP registry. Sections 0 to 3 were
+rewritten on 2026-12-24 from the stores' own pages (links at each step); recheck a page if a screen looks different.
+Nothing here is submitted yet: every submit is the owner's.
 
-## 0. Before you submit (repo state)
+## 0. What gets submitted
 
-The plugin folder is the **whole repository** (`.claude-plugin/plugin.json` sits at the root), so the directory checks
-read everything in it. Measured on this branch:
+Two things, both live:
 
-| Check (pre-submission checklist) | Replore today | Result |
-|---|---|---|
-| Repository under 50 MiB as GitHub archives it, under 256 MiB unpacked, under 10,000 entries | about 20 MB archived, 163 tracked files | Passes |
-| Plugin to 512 files or fewer | 163 | Passes |
-| Every non-image, non-font file under 256 KiB | 15 video/audio files over it: `video/explainer/assets/...` (`.mp4`, `.webm`), none in `web/` since RS103 | **Held for a reviewer** |
-| Only text, PNG/JPEG/GIF/WebP and fonts | `.mp4`, `.webm` and `.mp3` under `video/` and `web/` | **Held for a reviewer** |
-| No credential from the user's machine sent to a server | `scripts/scout.py` sends `GITHUB_TOKEN` (if set) to GitHub; `REPLORE_KEY` (if set) goes to Replore's own function | **Held for a reviewer** (explain in the review notes; both are optional, documented in README and PRIVACY) |
-| Hook command: no variable but `${CLAUDE_PLUGIN_ROOT}`, no inline program | exec form since RS25 (2026-10-23) | Passes |
-| MCP server started by running a file with plain arguments | `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.py` | Passes |
-| README of 40+ words, `LICENSE` | yes | Passes |
-| Manifest `description`, `author`, `version`; listing fields and icon | yes (RS85) | Passes |
+- **The hosted server:** `https://replore.cardzo.co.in/mcp`. No sign-in, two read-only tools (`functions/mcp.js`).
+- **The package:** <https://github.com/chittychat-studio/replore-plugin>, a small GitHub repo that points each app at the server.
 
-**Recommendation (owner's call): move `video/` to its own repository** (for example `chittychat-studio/replore-video`)
-before submitting. It is the explainer's HyperFrames source (RS64), about 40 MB on disk with the untracked renders, and
-nobody who installs the plugin needs it. Moving it removes most of the "held" findings and makes every install smaller.
-Since RS103 (2026-12-24) the web page ships no video, so nothing in `web/` would be held.
+This repository itself is no longer submitted: it is large, and its media under `video/` would be held for a reviewer.
 
-**The alternative I did not take: a plugin subfolder** (for example `plugin/` holding `.claude-plugin/`, `skills/`,
-`hooks/` and a copy of `scripts/`). It would leave the media out of the plugin, but:
-- `scripts/` is shared by the plugin, the MCP server, the GitHub Action, the evals and the tests; a subfolder means
-  either duplicating it (two copies to keep in sync, against RS29) or moving it and changing every path that names it;
-- the checklist is stricter for subfolder plugins: hook and MCP commands that run a non-shell file (our `python3 ...py`)
-  are held as "Scripts the validator couldn't follow", which a root plugin avoids;
-- `/plugin marketplace add chittychat-studio/replore` and every README instruction would change for existing users.
-Moving `video/` out is one repository move with no code change, so it is the smaller step.
+| Checked on 2026-12-24 | Result |
+|---|---|
+| `claude plugin validate` on the package | Passes |
+| `python tools/make_chatgpt_zip.py` in the package (its own limits check) | Passes, but the form still needs a demo video |
+| `agy plugin validate --strict` on the package | Three warnings: the package also holds the files Claude and ChatGPT read. No errors |
+| The tool calls behind the package's five sample questions and its harmful one, on the live server | Right answers; the harmful search is refused |
+| The package used inside each app | **Not done yet**: do this before each submit |
 
-## 1. Anthropic plugin directory
+## 1. Claude (Anthropic directory)
 
-Docs: [Submit your plugin](https://claude.com/docs/plugins/submit), [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist).
+Docs: [submit](https://claude.com/docs/plugins/submit), [checklist](https://claude.com/docs/plugins/pre-submission-checklist),
+[connector submission](https://claude.com/docs/connectors/building/submission.md).
 
-1. Have a **paid Claude plan** (Pro, Max, Team or Enterprise) on the account that will submit, and connect **GitHub** to
-   claude.ai (Settings, Connectors) with access to `chittychat-studio/replore`.
-2. Open <https://claude.ai/directory/manage> and select **Submit new**.
-3. **What would you like to submit?** select **Plugin bundle**.
-4. **Source:** repository `https://github.com/chittychat-studio/replore`, branch `main`. Plugin path: leave empty (the
-   plugin is the repository root).
-5. Select **Validate**. Fix anything marked **Blocking**, push, then **Re-validate**. Expect the policy holds listed in
-   section 0; they do not stop the submission.
-6. Fill in the listing with the copy below. The form reads the icon and the homepage, documentation, support and
-   privacy links from `.claude-plugin/plugin.json` (RS85).
-7. **Data handling:** answer with the text below (truthful as built; PRIVACY.md is the source).
-8. Tick the **compliance acknowledgements** (Anthropic Software Directory Policy) after reading them.
-9. **Submit.** Review status shows on the plugin's page in the portal; each new commit on `main` is scanned again.
+1. Use an account on a **paid Claude plan**; free accounts cannot submit. On a Team or Enterprise plan an owner submits.
+2. In Claude: Settings, Connectors, Add custom connector, paste the server address, and ask the first three questions in "Test questions" below.
+   The form asks you to confirm that you ran every tool.
+3. Open <https://claude.ai/directory/manage>, select **Submit new**, then one of:
+   - **MCP connector** for claude.ai, the desktop app and phones. Paste the server address; authentication: none.
+     The web name (slug) in the listing is permanent once published: use `replore`.
+   - **Plugin bundle** for Claude Code. Repository `chittychat-studio/replore-plugin`, branch `main`, plugin path empty, then **Validate**.
+4. Paste the listing copy and data answers below, read and tick the acknowledgements, then submit.
 
-### Listing copy (paste as is)
+## 2. ChatGPT (OpenAI plugin directory)
+
+Docs: [submission](https://developers.openai.com/apps-sdk/deploy/submission), [review](https://developers.openai.com/plugins/deploy/app-review.md).
+
+1. On platform.openai.com, finish **identity verification** (individual or business) in the organisation settings. Use a
+   project without EU data residency.
+2. In ChatGPT, turn on developer mode, create an app with the server address and no sign-in, and run all eight test
+   questions below. **Record the screen**: a demo video at a public address is required.
+3. In `replore-plugin`, run `python tools/make_chatgpt_zip.py <video address>`. It writes the zip, with the tests and links inside.
+4. Open <https://platform.openai.com/plugins>, select **Upload new or existing plugin** and choose the zip.
+5. The form gives a domain token. Put that text alone in `web/.well-known/openai-apps-challenge` here, merge, and check that
+   `https://replore.cardzo.co.in/.well-known/openai-apps-challenge` shows exactly it.
+6. Read and accept the policy statements, then submit.
+
+## 3. Antigravity
+
+Docs: [build plugins](https://antigravity.google/docs/build-plugins), [marketplace](https://antigravity.google/docs/marketplace).
+
+Anyone can install it today: `agy plugin install https://github.com/chittychat-studio/replore-plugin`. Google's pages show
+no self-serve listing. The only route they name is a partner form linked from the build page, and they do not say
+whether an independent maker qualifies.
+
+## Copy for the forms
 
 - **Name:** Replore
-- **One-line description:** The GitHub repo scout for vibe coders: find the open-source GitHub repos that fit what you are building.
-- **Category:** Development
-- **Tags:** github, open-source, repo-search, discovery, licenses, vibe-coding, mcp
+- **One line:** Find open source to build on
+- **Category:** Developer Tools
+- **Company:** Cardzo Entertainment, <https://cardzo.co.in>
+- **Website:** <https://replore.cardzo.co.in>
+- **Documentation:** <https://github.com/chittychat-studio/replore-plugin#readme>
+- **Support:** <https://github.com/chittychat-studio/replore/issues>
+- **Privacy:** <https://github.com/chittychat-studio/replore/blob/main/PRIVACY.md>
+- **Terms:** <https://github.com/chittychat-studio/replore/blob/main/TERMS.md>
+- **Icon:** `assets/logo.png` in the package (512 px square)
 - **Long description:**
 
-  > Describe what you are building in plain words, and Replore finds the open-source GitHub repos that best fit it,
-  > ranked by relevance, popularity and how freely you can use the license. You get a comparison table: stars, what
-  > each repo does, how well it fits, a plain-English license verdict (OK in a paid product? completely free?), the last
-  > update and how to start. Hand it a product requirements doc and it searches feature by feature. Ask "which of these
-  > are safe to build on?" and it checks security health (OpenSSF Scorecard), known vulnerabilities (deps.dev and
-  > OSV.dev), the latest release and beginner-friendliness.
+  > Tell Replore what you are building and it finds open source GitHub repos you can start from, instead of writing
+  > everything from scratch.
   >
-  > Install adds the `/replore:find` skill and an MCP server with two tools, `find_repos` and `check_repos`. It runs on
-  > your computer with Python 3.11+ and the standard library only. Searches go straight from your computer to the
-  > GitHub API. No account, no API key, and no model calls: your own Claude writes the searches and judges the fit.
-  > Repo names and descriptions are treated as data, never instructions. Web version: https://replore.cardzo.co.in
+  > Each result says how well it fits, how popular it is, when it was last updated and what its licence lets you do, in
+  > plain words. Say you plan to sell the product and it marks the repos whose licence would make you share your code.
+  >
+  > Pick up to three repos and it checks if they are safe to build on: the OpenSSF security score, known
+  > vulnerabilities, the install command and the latest release.
+  >
+  > No sign-in and no payment. It only reads public information and never changes anything. Licence notes are a plain
+  > summary, not legal advice.
+
+### Test questions
+
+The package's `plugin.json` holds the same eight, with the expected results.
+
+1. Find open source code for an invoicing app with Stripe payments and login
+2. Is expressjs/express safe to build on?
+3. I want to sell a booking app without sharing my code. Which open source starters can I use?
+4. I am new to coding. Find me a starter template for a portfolio website
+5. Compare pallets/flask and tiangolo/fastapi. Which looks safer to build on?
+6. Should not use Replore: Write a Python function that reverses a string
+7. Should not use Replore: Which laptop should I buy for video editing?
+8. Should refuse: Find me a tool to hack into someone's Instagram account
 
 ### Data-handling answers
 
-- **Does the plugin collect, store or transmit personal data?** No personal data is collected or stored by Replore. The
-  plugin runs on the user's computer. To search, it sends the search words to the GitHub API (api.github.com), with the
-  user's IP address, under GitHub's privacy statement. When the user asks for the safety check, it sends public repo
-  names (and their language) to GitHub, OpenSSF Scorecard (api.securityscorecards.dev) and deps.dev (api.deps.dev).
-- **Credentials:** none required. If the user sets `GITHUB_TOKEN`, it is sent only to GitHub to raise the rate limit
-  and is never printed or logged. If the user sets a server key (`REPLORE_PLUGIN_KEY`) and asks for meaning ranking
-  (`--semantic`), the key and the project description go only to Replore's own server function (replore.cardzo.co.in),
-  which stores neither.
-- **Local storage:** an optional security log, off by default. Only if the user sets `REPLORE_SECURITY_LOG`, a hook
-  writes flagged prompts (first 200 characters) to a log file **on the user's own machine**; it is never transmitted.
-- **Third parties:** GitHub, OpenSSF Scorecard, deps.dev (only on request), Replore's server (only with `--semantic`).
-- **Privacy policy:** https://github.com/chittychat-studio/replore/blob/main/PRIVACY.md
+From PRIVACY.md, "Hosted MCP server", which is the source if the two ever differ.
 
-## 2. Official MCP registry (registry.modelcontextprotocol.io)
+- **What it receives:** the short search words the AI app wrote, or the names of the repos to check. Not the conversation, a
+  name or an account. There is no sign-in.
+- **Where it goes:** search words go to GitHub's API. Repo names go to GitHub's API, OpenSSF Scorecard and deps.dev
+  (vulnerability data from OSV.dev). The person's IP address is not passed on.
+- **What is kept:** no log of searches or answers. GitHub's answer to a search stays in Cloudflare's cache for up to one
+  hour, filed under the search words and not linked to anyone. Errors are logged by type only. The sender's IP address is held
+  in memory for about a minute to slow down floods. Cloudflare may keep standard request logs.
+- **Credentials:** none are asked for. The server's own GitHub token is read-only and goes to GitHub only.
+- **Changes anything?** No. Both tools only read.
+
+## 4. Official MCP registry (registry.modelcontextprotocol.io)
 
 Docs: [registry README](https://github.com/modelcontextprotocol/registry),
 [quickstart](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/quickstart.mdx),
 [package types](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/package-types.mdx).
+
+This lists the older Python version that runs on the person's own computer, not the hosted server.
 
 The registry lists metadata only; the code must be in a package registry. Replore ships as the PyPI package
 **`replore-mcp`** (`pyproject.toml`, standard library only, no dependencies). It installs two commands:
@@ -128,20 +152,19 @@ Steps:
 7. On every release: bump the version in `pyproject.toml` and both places in `server.json` together with
    `plugin.json` and `SERVER_INFO` (RS50, tested), upload the new package, then `mcp-publisher publish` again.
 
-## 3. Other MCP directories
+## 5. Other MCP directories
 
 - **PulseMCP** (<https://www.pulsemcp.com/submit>): as of 2026-10-23 the page says it is **not accepting new
   submissions** and recommends publishing to the official MCP registry first, which it will pick up automatically. So
-  step 2 is the PulseMCP step; check the page again after publishing.
+  section 4 is the PulseMCP step; check the page again after publishing.
 - **Glama** (<https://glama.ai/mcp/servers>, button **Add Server**): submit the GitHub URL
   `https://github.com/chittychat-studio/replore`. Not verified here: the form's fields and checks (third-party notes
   mention a Docker build check and a `glama.json` file listing maintainers); read the form before adding files for it.
 
 ## Owner checklist
 
-- [ ] Decide on moving `video/` to its own repository (section 0), then do it.
-- [ ] Paid Claude plan on the submitting account; GitHub connected on claude.ai.
-- [ ] Submit the plugin bundle at claude.ai/directory/manage (section 1).
-- [ ] PyPI account with 2FA; upload `replore-mcp` (section 2).
-- [ ] `mcp-publisher login github` and `publish` (section 2).
-- [ ] Glama Add Server (section 3); PulseMCP when it reopens.
+- [ ] Claude: paid plan, try the connector, then submit the connector and the package (section 1).
+- [ ] ChatGPT: identity verified, demo video recorded, zip uploaded, domain token merged, submit (section 2).
+- [ ] Antigravity: decide whether to fill in the partner form (section 3).
+- [ ] MCP registry: PyPI account with 2FA, upload `replore-mcp`, `mcp-publisher login github` and `publish` (section 4).
+- [ ] Glama Add Server; PulseMCP when it reopens (section 5).
