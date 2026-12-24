@@ -1189,6 +1189,8 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   optional `GITHUB_TOKEN` and `REPLORE_KEY`; the README carries the `mcp-name:` ownership line as an HTML comment. The
   package and registry versions equal `plugin.json` (RS50) and the identifiers match (tested). Publishing is the
   owner's step; nothing in CI uploads.
+  Since RS105 the guide leads with the hosted server and the `replore-plugin` package for Claude, ChatGPT and Antigravity; this
+  repository is no longer the thing submitted, so the advice about moving `video/` is retired.
 - **RS87 to RS90** Retired by RS104 (Replore Pro keys, the monetisation plan, the Pro window, the claim function and `/pro`).
 - **RS91** (amended by RS101 on 2026-10-25: Lenis and Motion are now vendored for smooth scrolling and spring reveals) No animation library on the web page (owner 2026-10-24, from the frontend-stack review). GSAP 3.12.5 is
   removed: it ships under GreenSock's own "Standard" licence, not MIT, inside this MIT repo (RS12), with no NOTICE,

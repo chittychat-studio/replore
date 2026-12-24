@@ -27,6 +27,7 @@ How to cut a release: README, Development (SPEC RS81).
   takes a web address. No sign-in, no Python, no log of searches (RS105). Terms of use are in `TERMS.md`.
 - `check_repos` says "unclear" when a GitHub repo has a licence file GitHub cannot name, and names a licence that is not open
   source, instead of saying none was found (RS105).
+- `docs/LISTING.md` now covers listing the hosted server and its package in Claude, ChatGPT and Antigravity (RS86, RS105).
 
 ### Web page redesign
 - A new site told as one story: a calm light look, one stylesheet and one type family, Leo's scout poses, a new icon,
