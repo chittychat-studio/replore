@@ -200,6 +200,13 @@ summary{cursor:pointer}
 
 /* ---------- the story ---------- */
 .home-only>section{max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:clamp(64px,9vw,116px) var(--pad) 0}
+.tour{position:relative;margin:clamp(24px,3.4vw,40px) 0 18px;border-radius:24px;overflow:hidden;background:var(--mist)}
+.tour video{width:100%;aspect-ratio:16/9;object-fit:cover}
+.tour .btn{position:absolute;right:16px;bottom:16px}
+.tour .btn-light{background:#fff;color:var(--ink)}
+.tour.on .btn{min-height:44px;padding:0 18px;font-size:16px;border-radius:14px}
+@media (max-width:640px){.tour .btn{right:10px;bottom:10px}.tour.on .btn{padding:0 14px;font-size:14px;min-height:40px}}
+.tour+.board{margin-top:0}
 .board{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin:clamp(24px,3.4vw,40px) 0 16px}
 .bd{position:relative;border-radius:26px;padding:clamp(24px,2.8vw,36px)}
 .bd h3{display:flex;align-items:center;gap:12px;margin-bottom:16px}

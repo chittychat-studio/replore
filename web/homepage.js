@@ -15,6 +15,18 @@
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText($("ccCmd").textContent).then(function(){ say("Copied"); },function(){ say("Select the lines to copy"); });
     else say("Select the lines to copy"); });
 
+  // the walkthrough: plays muted while it is in view, never by itself under reduced motion or data saver; the button always stops it
+  var vid=$("tourVid"), vb=$("tourBtn"), held=still||!!(navigator.connection&&navigator.connection.saveData);
+  if(vid&&vb){
+    var label=function(){ vb.textContent=vid.ended?"Watch again":vid.paused?(vid.currentTime?"Play":"Watch it work"):"Pause"; $("tour").classList.toggle("on",!vid.paused); };
+    var play=function(){ var p=vid.play(); if(p) p.catch(label); };
+    ["play","pause","ended"].forEach(function(e){ vid.addEventListener(e,label); });
+    var flip=function(){ if(vid.paused){ held=false; play(); } else { held=true; vid.pause(); } };
+    vb.addEventListener("click",flip); vid.addEventListener("click",flip);
+    if(window.IntersectionObserver) new IntersectionObserver(function(es){ var on=es[es.length-1].isIntersecting;
+      if(on&&!held&&!vid.ended) play(); else if(!on&&!vid.paused) vid.pause(); },{threshold:.45}).observe(vid);
+  }
+
   // each part of the story arrives once, in the order it is told (Motion, transform and opacity only)
   var M=window.Motion; if(still||!M||!M.inView||!M.animate) return;
   var ease=[.22,1,.36,1];
