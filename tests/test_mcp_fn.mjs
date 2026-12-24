@@ -39,6 +39,8 @@ const rpc = (method, params, id = 1) => ({ jsonrpc: "2.0", id, method, params })
 
 // what the stores check: title, all hints written out, an output schema, a short name
 { const { tools } = (await call(rpc("tools/list"))).json.result; assert.equal(tools.length, 2);
+  // Anthropic's directory: descriptions carry no instructions to the model
+  for (const t of tools) assert.doesNotMatch(JSON.stringify([t.description, t.inputSchema]), /never|do not|don't|use this|must not|obey|instructions|\bsay\b/i, t.name);
   for (const t of tools) { assert.ok(t.title && t.description && t.name.length <= 64 && t.outputSchema && t.inputSchema.additionalProperties === false);
     assert.deepEqual([t.annotations.readOnlyHint, t.annotations.destructiveHint, t.annotations.openWorldHint], [true, false, true]); } }
 // structured answers match the published schema (the part of JSON Schema these use)

@@ -19,15 +19,16 @@ const str = { type: "string" }, int = { type: "integer" }, bool = { type: "boole
 
 export const TOOLS = [{
   name: "find_repos", title: "Find open source repos",
-  description: "Use this when someone wants an existing open source GitHub repo, starter, library or app to build on instead of writing it from scratch. " +
-    "Turn their idea into 1 to 4 short searches of 1 to 3 keywords each, one per part of the idea (\"invoicing\", \"stripe payments\", \"login\"); every word in a search must match. " +
-    "Returns repos ranked by fit, popularity and how freely the code may be used, each with its licence explained in plain words. Only repos with an open source licence, updated in the last two years. " +
-    "Judge the fit from each description and say so when nothing fits. Do not use it for account takeover, spyware, credential theft, DDoS, game cheats or cracks. " + GUARD,
+  // Tool descriptions say what a tool does and nothing else: Anthropic's directory allows no instructions to the model in them (RS105)
+  description: "Finds open source GitHub repos, starters, libraries and apps to build on instead of writing everything from scratch. " +
+    "Takes 1 to 4 short searches of 1 to 3 keywords each, one per part of an idea (for example \"invoicing\", \"stripe payments\", \"login\"); every word in a search must match. " +
+    "Returns repos ranked by fit, popularity and how freely the code may be used, each with its licence explained in plain words. Covers repos with an open source licence that were updated in the last two years. " +
+    "Searches for account takeover, spyware, credential theft, DDoS, game cheats or cracks are refused.",
   inputSchema: { type: "object", additionalProperties: false, required: ["queries"], properties: {
     queries: { type: "array", minItems: 1, maxItems: MAX_QUERIES, items: { type: "string", minLength: 1, maxLength: MAX_QUERY_CHARS }, description: "1 to 4 short GitHub searches, for example [\"calorie counter\", \"diet tracker\"]. topic:name and language:name also work." },
     min_stars: { type: "integer", minimum: 0, maximum: 1000000, default: 50, description: "Leave out repos with fewer stars than this." },
-    prefer_starters: { type: "boolean", default: false, description: "True when they are starting from nothing: starter templates move up." },
-    selling_closed_source: { type: "boolean", default: false, description: "True when they will sell the product without sharing its code: repos whose licence would not allow that are marked." } } },
+    prefer_starters: { type: "boolean", default: false, description: "Moves starter templates up the list, for a project that starts from nothing." },
+    selling_closed_source: { type: "boolean", default: false, description: "Marks repos whose licence would not allow selling the product without sharing its code." } } },
   outputSchema: { type: "object", required: ["repos", "searches"], properties: {
     searches: { type: "array", items: str }, note: str,
     repos: { type: "array", items: { type: "object", required: ["rank", "name", "url", "stars", "licence", "licence_meaning"], properties: {
@@ -35,9 +36,9 @@ export const TOOLS = [{
   annotations: { title: "Find open source repos", ...READ },
 }, {
   name: "check_repos", title: "Check if repos are safe to build on",
-  description: "Use this when someone has picked one to three GitHub repos and wants to know if they are safe to build on. " +
+  description: "Checks if one to three GitHub repos are safe to build on. " +
     "For each repo it returns the OpenSSF Scorecard security score, known vulnerabilities in the latest published package, the install command, the licence in plain words, and the latest release. " +
-    "Say \"could not be checked\" for anything it could not check; never fill in a value. " + GUARD,
+    "Anything that could not be checked is marked as such.",
   inputSchema: { type: "object", additionalProperties: false, required: ["repos"], properties: {
     repos: { type: "array", minItems: 1, maxItems: MAX_CHECK, items: { type: "string", pattern: "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$" }, description: "Repos as owner/name, for example [\"expressjs/express\"]." } } },
   outputSchema: { type: "object", required: ["repos"], properties: { repos: { type: "array", items: { type: "object", required: ["name", "status"], properties: {
