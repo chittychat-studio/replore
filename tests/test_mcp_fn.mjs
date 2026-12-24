@@ -90,6 +90,13 @@ const item = (full_name, spdx_id, stars, description = "Invoicing for small team
   calls = 0; const go = async (u) => { calls++; return String(u).match(/\/repos\/[^/]+\/[^/]+$/) ? J({ full_name: String(u).split("/repos/")[1], language: "Go", license: { spdx_id: "MIT" }, pushed_at: "2026-12-01T00:00:00Z" }) : String(u).includes("/versions/") ? J({}) : J({ versions: [{ isDefault: true, versionKey: { version: "v1.0.0" } }] }); };
   await call(tool("check_repos", { repos: ["a/a", "b/b", "c/c"] }), { fetchImpl: go }); assert.ok(calls <= 50, "calls: " + calls); }
 
+// suitable for under-18s: adult searches are refused, adult repos dropped, blockers and detectors kept
+{ for (const q of ["porn", "nsfw", "adult content", "PornHub downloader"]) { let n = 0; const r = (await call(tool("find_repos", { queries: [q] }), { fetchImpl: async () => { n++; return J({ items: [] }); } })).json.result; assert.ok(r.isError && n === 0, q); }
+  const items = [item("a/PornHub", "MIT", 900, "A bot"), item("b/box", "MIT", 900, "Search and download porn"), item("c/kodi", "MIT", 900, "Delivers filtered adult content streams"), item("d/x", "MIT", 900, "A gallery", { topics: ["hentai"] }),
+    item("e/hosts", "MIT", 900, "Hosts file for blocking porn sites"), item("f/nsfwjs", "MIT", 900, "NSFW detection in the browser"), item("g/school", "MIT", 900, "Courses for adult learners")];
+  const r = (await call(tool("find_repos", { queries: ["block nsfw images"] }), { fetchImpl: async () => J({ items }) })).json.result;
+  assert.deepEqual(r.structuredContent.repos.map((x) => x.name).sort(), ["e/hosts", "f/nsfwjs", "g/school"]); }
+
 // a licence GitHub cannot name, or one that is not open source, is never reported as missing
 { const lic = { "a/none": null, "a/other": { spdx_id: "NOASSERTION" }, "a/nc": { spdx_id: "CC-BY-NC-4.0" } };
   const net = async (u) => { const m = String(u).match(/github\.com\/repos\/([^/]+\/[^/]+)$/); return m ? J({ full_name: m[1], language: "", license: lic[m[1]], pushed_at: "2026-12-01T00:00:00Z" }) : J({}, 404); };

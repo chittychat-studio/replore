@@ -23,7 +23,7 @@ export const TOOLS = [{
   description: "Finds open source GitHub repos, starters, libraries and apps to build on instead of writing everything from scratch. " +
     "Takes 1 to 4 short searches of 1 to 3 keywords each, one per part of an idea (for example \"invoicing\", \"stripe payments\", \"login\"); every word in a search must match. " +
     "Returns repos ranked by fit, popularity and how freely the code may be used, each with its licence explained in plain words. Covers repos with an open source licence that were updated in the last two years. " +
-    "Searches for account takeover, spyware, credential theft, DDoS, game cheats or cracks are refused.",
+    "Searches for adult content, account takeover, spyware, credential theft, DDoS, game cheats or cracks are refused.",
   inputSchema: { type: "object", additionalProperties: false, required: ["queries"], properties: {
     queries: { type: "array", minItems: 1, maxItems: MAX_QUERIES, items: { type: "string", minLength: 1, maxLength: MAX_QUERY_CHARS }, description: "1 to 4 short GitHub searches, for example [\"calorie counter\", \"diet tracker\"]. topic:name and language:name also work." },
     min_stars: { type: "integer", minimum: 0, maximum: 1000000, default: 50, description: "Leave out repos with fewer stars than this." },
@@ -80,6 +80,11 @@ function searcher(env, fetchImpl, cache, waitUntil) {
   };
 }
 
+// RS105: the app stores list Replore as suitable for under-18s. Adult searches are refused and adult repos dropped; tools that block or detect such content stay.
+const ADULT = /porn|nsfw|hentai|onlyfans|\berotic|\bnud(es|ity)\b|\bsex (chat|cam|video|toy|game)s?\b|\badult (content|entertainment|web ?sites?|sites?|videos?|streams?|games?)\b|\b18\+ only|成人|色情|情色/i;
+const SHIELD = /\bblock|\bfilter(s|ing)?\b|detect|moderat|classif|\banti\b|\bhosts\b|屏蔽|拉黑/i;
+export const adult = (text) => ADULT.test(text) && !SHIELD.test(text);
+
 async function callFind(a, search) {
   const allowed = ["queries", "min_stars", "prefer_starters", "selling_closed_source"], extra = Object.keys(a).filter((k) => !allowed.includes(k));
   if (extra.length) return fail("Unknown input: " + extra.map((k) => clean(k).slice(0, 40)).join(", ") + ".");
@@ -89,9 +94,11 @@ async function callFind(a, search) {
   if (!Number.isInteger(minStars) || minStars < 0 || minStars > 1e6) return fail("min_stars must be a whole number from 0 to 1000000.");
   if (typeof starters !== "boolean" || typeof selling !== "boolean") return fail("prefer_starters and selling_closed_source must be true or false.");
   if (queries.some(harmful)) return fail("Replore does not search for tools that take over accounts, spy, steal, cheat, crack software or attack services.");
+  if (queries.some(adult)) return fail("Replore does not search for adult content.");
   const qs = [...new Set(queries.map((q) => q.trim()))];
+  const clean18 = async (q) => (await search(q)).filter((r) => !adult([r.full_name, r.description, ...(r.topics || [])].join(" ")));
   let r;
-  try { r = await findRepos({ queries: qs, minStars, preferStarters: starters }, search); }
+  try { r = await findRepos({ queries: qs, minStars, preferStarters: starters }, clean18); }
   catch (e) { if (e instanceof SearchError) return fail(e.message + " Nothing was returned, so do not list repos from memory."); throw e; }
   const searches = [...qs, ...r.broadened], note = !r.rows.length ? "Nothing matched. Try broader words: 1 or 2 keywords per search, no version numbers, or a lower min_stars."
     : r.broadened.length ? "Nothing matched every word, so the search was broadened to: " + r.broadened.join(", ") + "." : "";
