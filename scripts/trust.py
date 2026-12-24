@@ -284,7 +284,7 @@ def trust_lines(gh, tr, spdx, repo):
             lines.append("Install " + cmd)
         lic = [x for x in (pk.get("licenses") or []) if isinstance(x, str) and LICENSE_RE.fullmatch(x)]
         if lic and spdx not in lic:
-            lines.append(f"Package license {', '.join(lic)} (the repo says {spdx or 'none'})")
+            lines.append(f"Package license {', '.join(lic)} (the GitHub repo says {spdx or 'none'})")
     elif pk and pk.get("status") == "none":
         lines.append("Package no published package matched this repo")
     elif not pk or pk.get("status") == "error":
