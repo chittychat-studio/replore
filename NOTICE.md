@@ -1,9 +1,9 @@
 # Notices
 
 ## Fonts (SIL Open Font License 1.1)
-- Plus Jakarta Sans: web/fonts/pjs-*.woff2 (@fontsource-variable/plus-jakarta-sans 5.2.8), licence in web/fonts/PlusJakartaSans-OFL.txt
+- Gabarito: web/fonts/gabarito-*.woff2 (@fontsource-variable/gabarito 5.3.1), licence in web/fonts/Gabarito-OFL.txt
 - JetBrains Mono: web/fonts/jbmono-*.woff2 (@fontsource/jetbrains-mono 5.2.8), licence in web/fonts/JetBrainsMono-OFL.txt
-- Inter Tight, Instrument Serif, Anton: licences in web/fonts/*-OFL.txt
+- The explainer video's fonts (Anton, Inter Tight, Instrument Serif) are in video/explainer/assets/fonts/ with their licences.
 
 ## Firebase JS SDK (Apache License 2.0)
 - web/vendor/firebase-12.19.0/firebase-app.js and firebase-auth.js: the browser builds of the `firebase` npm package
@@ -14,13 +14,10 @@
   (firebase-app.js) and 59f60ce3adcb4c85a5260e963fd14134eec088de5b18ddfb9e95771c72f65264 (firebase-auth.js).
 
 ## AI-generated media
-- web/hero-plate-dark.webp: the dark hero backdrop, generated in Google Stitch by the owner's account (project "Replore 3D
-  Website Redesign", screen dfc82632552c49138567e59e6980f52f, prompt in the screen title: an ultra-wide cyber data matrix
-  backdrop, no robots, no text), 1376x768, converted to WebP (quality 84) on 2026-10-25.
-- web/leo-intro.webm, web/leo-idle.webm, web/leo-hero.webp: Leo, generated 2026-10-24 in Google Flow by the owner's
-  account. Character sheet and frames made with Nano Banana 2.1; the clips (dark-visor version, owner pick) made with Veo 3.1 Lite (720p, 8 s); keyed
-  from green and cropped for the web. The sources are in video/explainer/assets/leo/src/. The prompts are in
-  video/explainer/LEO_FLOW_STITCH.md. Google's SynthID watermark is embedded; the footer credits Google Veo.
+- web/leo/wave.webp, search.webp, packing.webp, handoff.webp, walk.webp: Leo the scout, generated October 2026 in Google
+  Flow (Nano Banana 2.1) by the owner's account, cut out from green, cropped and converted to WebP on 2026-12-24. The
+  sources are in video/explainer/assets/scout/cut/ and the prompts in video/explainer/ART_PROMPTS.md. Google's SynthID
+  watermark is embedded.
 - video/explainer/assets/audio/vo*.mp3: tour voiceover, ElevenLabs (eleven_multilingual_v2, speed 0.9), generated
   2026-10-24 from the script in video/explainer/VOICEOVER.md.
 ## Router algorithms (SPEC RS95), ported to JavaScript in `router/src/`

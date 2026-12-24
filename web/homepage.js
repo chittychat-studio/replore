@@ -1,52 +1,36 @@
 "use strict";
-// This walkthrough describes the existing flow. It never invokes search or a provider.
+// SPEC RS103: the home page's own behaviour (scroll reveals, copy buttons). Search and results live in app.js.
 (function(){
-  // Read the existing pricing configuration; checkout and entitlements stay in pro-core.js.
+  var $=function(id){ return document.getElementById(id); }, still=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches);
+  // prices come from pro-core.js, so the page can never show a price the checkout does not have
   if(typeof proConfig==="function"&&typeof proButtons==="function"){
-    var pricing=proButtons(proConfig(),location.hostname);
-    if(pricing.on){
-      document.getElementById("home-pro-offer").hidden=false;
-      document.getElementById("home-pro-price").textContent=pricing.month.price;
-      document.getElementById("home-pro-year").textContent=pricing.year?pricing.year.price:"";
-    }
+    var p=proButtons(proConfig(),location.hostname);
+    if(p.on){ $("home-pro-offer").hidden=false; $("home-pro-price").textContent=p.month.price; }
   }
-  var tabs=Array.from(document.querySelectorAll("[data-journey]"));
-  var steps={
-    idea:{label:"DESCRIBE",heading:"Start with your idea.",description:"Tell us what you need. Use stack and platform filters when you have a preference.",action:"Describe my idea",href:"#q"},
-    repos:{label:"DISCOVER",heading:"Check the fit and trade-offs.",description:"Inspect real GitHub results, matching terms, licenses and code activity. Select the repos worth building on.",action:"Find repositories",href:"#q"},
-    plan:{label:"BUILD",heading:"Bring your picks to your agent.",description:"Generate a plan prompt with your selected repos. Copy it into your own AI to write the build plan.",action:"Start with a search",href:"#q"}
-  };
-  function select(tab){
-    var step=steps[tab.dataset.journey]; if(!step) return;
-    tabs.forEach(function(t){t.setAttribute("aria-selected",String(t===tab));t.tabIndex=t===tab?0:-1;});
-    document.getElementById("journey-panel").setAttribute("aria-labelledby",tab.id);
-    document.getElementById("journey-label").textContent=step.label;
-    document.getElementById("journey-heading").textContent=step.heading;
-    document.getElementById("journey-description").textContent=step.description;
-    var action=document.getElementById("journey-action"); action.textContent=step.action+" →";action.href=step.href;
-  }
-  tabs.forEach(function(tab,index){
-    tab.addEventListener("click",function(){select(tab);});
-    tab.addEventListener("keydown",function(event){
-      var next=index;
-      if(event.key==="ArrowRight") next=(index+1)%tabs.length;
-      else if(event.key==="ArrowLeft") next=(index+tabs.length-1)%tabs.length;
-      else if(event.key==="Home") next=0;
-      else if(event.key==="End") next=tabs.length-1;
-      else return;
-      event.preventDefault();tabs[next].focus();select(tabs[next]);
-    });
-  });
-  document.querySelectorAll("[data-home-open]").forEach(function(button){
-    button.addEventListener("click",function(){var target=document.getElementById(button.dataset.homeOpen);if(target) target.click();});
-  });
-  var copy=document.getElementById("copy-agent-setup");
-  if(copy) copy.addEventListener("click",async function(){
-    var status=document.getElementById("agent-copy-status");
-    try{await navigator.clipboard.writeText("/plugin marketplace add chittychat-studio/replore\n/plugin install replore@replore");status.textContent="Install commands copied.";}
-    catch(_){status.textContent="Could not copy. Select the commands above and copy them manually.";}
-  });
-  document.querySelectorAll('a[href="#q"]').forEach(function(link){
-    link.addEventListener("click",function(){var q=document.getElementById("q");if(q) q.focus({preventScroll:true});});
-  });
+  document.querySelectorAll("[data-focus-search]").forEach(function(b){ b.addEventListener("click",function(){
+    if(window.__lenis) window.__lenis.scrollTo(0); else window.scrollTo({top:0,behavior:still?"auto":"smooth"});
+    $("q").focus({preventScroll:true}); }); });
+  document.querySelectorAll('a[href="#how"]').forEach(function(a){ a.addEventListener("click",function(e){ e.preventDefault();
+    if(document.body.classList.contains("has-results")&&typeof resetAllNow==="function") resetAllNow();
+    var t=$("how"); if(window.__lenis) window.__lenis.scrollTo(t,{offset:-24}); else t.scrollIntoView({behavior:still?"auto":"smooth"}); }); });
+  document.querySelectorAll("[data-launch]").forEach(function(b){ b.addEventListener("click",function(){ if(window.__launch) window.__launch.open(null); }); });
+  var copy=$("copy-agent-setup");
+  if(copy) copy.addEventListener("click",function(){ var s=$("agent-copy-status"), label=copy.textContent;
+    function say(t){ copy.textContent=t; s.textContent=t; setTimeout(function(){ copy.textContent=label; },1800); }
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText($("ccCmd").textContent).then(function(){ say("Copied"); },function(){ say("Select the lines to copy"); });
+    else say("Select the lines to copy"); });
+
+  // each part of the story arrives once, in the order it is told (Motion, transform and opacity only)
+  var M=window.Motion; if(still||!M||!M.inView||!M.animate) return;
+  var ease=[.22,1,.36,1];
+  function rise(els,o){ o=o||{}; els=[].slice.call(els); els.forEach(function(e){ e.style.opacity="0"; });
+    return function(){ els.forEach(function(e,i){ M.animate(e,{opacity:[0,1],transform:["translateY("+(o.y||18)+"px)","translateY(0px)"]},{duration:.5,delay:(o.delay||0)+i*(o.gap||.07),ease:ease})
+      .then(function(){ e.style.opacity=""; e.style.transform=""; }); }); }; }
+  function when(el,plays,amount){ if(!el) return; if(el.getBoundingClientRect().top<innerHeight*.9){ plays.forEach(function(f){ f(); }); return; }
+    M.inView(el,function(){ plays.forEach(function(f){ f(); }); },{amount:amount||.3}); }
+  var ask=document.querySelector(".bd-ask"), chk=document.querySelector(".bd-check"), plan=document.querySelector(".bd-plan");
+  when(ask,[rise(ask.querySelectorAll("mark"),{y:8,gap:.16,delay:.15}),rise(ask.querySelectorAll("img"),{y:40,delay:.1})]);
+  when(chk,[rise(chk.querySelectorAll(".pick-list li"),{gap:.16}),rise(chk.querySelectorAll(".pick-list em"),{y:0,delay:.75})]);
+  when(plan,[rise(plan.querySelectorAll(".bp-p p"),{y:10,gap:.12}),rise(plan.querySelectorAll("img"),{y:40,delay:.2})]);
+  var la=document.querySelector(".launch"); if(la) M.scroll(M.animate(la.querySelector("img"),{transform:["translateX(-60px)","translateX(24px)"]},{ease:"linear"}),{target:la,offset:["start end","end start"]});
 })();
