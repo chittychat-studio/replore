@@ -1455,6 +1455,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   returns an error, never a partial or remembered list (RS7). Answers start with the RS9 data guard. Searches are not logged; GitHub's
   answers are cached for one hour. The optional secret `GITHUB_TOKEN` goes to api.github.com only and is never shown.
   The stores list it as suitable for under-18s, so adult searches are refused and adult repos dropped; blockers and detectors stay.
+  The website follows the same rule in every list it shows, Trending included (a test holds the two copies equal).
   Tool descriptions only say what a tool does; the RS9 guard is in the answers and the server instructions (Anthropic directory rule, tested).
   `check_repos` keeps three cases apart: no licence, a licence file GitHub cannot name ("unclear"), and a named licence that is not on the open list.
   The packages that point AI apps at it are in their own small repo, `chittychat-studio/replore-plugin`.

@@ -155,6 +155,14 @@ async function search(q, minStars){
 function harmful(text){ for(var i=0;i<HARM_INTENT.length;i++) if(HARM_INTENT[i].test(text)) return true; return false; }
 function harmfulRepo(desc){ for(var i=0;i<HARM.length;i++) if(HARM[i].test(desc)) return true; return false; }
 
+// RS105: the same adult rule as the hosted server (functions/mcp.js; a test holds the two equal): adult searches are refused
+// and adult repos dropped, while tools that block or detect such content stay.
+var ADULT=/porn|nsfw|hentai|onlyfans|\berotic|\bnud(es|ity)\b|\bsex (chat|cam|video|toy|game)s?\b|\badult (content|entertainment|web ?sites?|sites?|videos?|streams?|games?)\b|\b18\+ only|成人|色情|情色/i;
+var ADULT_SHIELD=/\bblock|\bfilter(s|ing)?\b|detect|moderat|classif|\banti\b|\bhosts\b|屏蔽|拉黑/i;
+function adult(text){ return ADULT.test(text) && !ADULT_SHIELD.test(text); }
+function adultRepo(it){ return adult([it.full_name,it.description].concat(it.topics||[]).join(" ")); }
+var NO_ADULT="Replore doesn\u2019t search for adult content.";
+
 function keep(items, minStars, platform, excluded, seen){
   seen = seen || {};  // name -> kept row (or null if seen but filtered out); shared across queries for RS5 rel
   var cutoff=Date.now()-MAX_AGE_MONTHS*30.44*864e5, out=[];
@@ -171,7 +179,7 @@ function keep(items, minStars, platform, excluded, seen){
     if(!pushed||pushed<cutoff){excluded.stale++;continue;}
     if((it.stargazers_count||0)<minStars){excluded.low++;continue;}
     var desc=clean(it.description);
-    if(harmfulRepo(desc)){excluded.harm++;continue;}
+    if(harmfulRepo(desc)||adultRepo(it)){excluded.harm++;continue;}
     var topics=(it.topics||[]).map(function(t){return String(t).toLowerCase();});
     var starter=!!it.is_template||topics.some(function(t){return STARTER_TOPICS.has(t);});
     var row={name:cname,stars:it.stargazers_count||0,spdx:spdx,pushed:(it.pushed_at||"").slice(0,10),
@@ -939,6 +947,8 @@ async function run(){
   if(text && harmful(text)){ showErr(out,'<p class="err">I can’t help find tools for that.</p>'+
     '<p class="mut">For learning security on systems you own, try: "learn web security by hacking a practice app".</p>'); return; }
 
+  if([text,like,stack].some(adult)){ st.textContent=""; showErr(out,'<p class="err">'+NO_ADULT+'</p>'); return; }
+
   var fresh=window.__fresh; window.__fresh=false;
   var hit=fresh?null:recentFind(recentLoad(), recentKey(recentFields()), Date.now());   // RS43 A: same search within the hour
   if(hit){ ++window.__runGen; out.innerHTML=hit.html; cleanCards(out);
@@ -963,6 +973,7 @@ async function run(){
       catch(e){ var alt=/Couldn/.test(e.message)?await closestRepo(target.split("/").pop()):null;   // typed owner/repo does not exist: closest by name
         if(!alt) throw e; target=alt; meta=await repoMeta(target); }
       if(gen!==window.__runGen) return;
+      if(adultRepo(meta)) throw new Error(NO_ADULT);
       var pinned={name:clean(meta.full_name||target),stars:meta.stargazers_count||0,spdx:meta.license&&meta.license.spdx_id,pushed:(meta.pushed_at||"").slice(0,10),
         url:meta.html_url||("https://github.com/"+target),desc:clean(meta.description),starter:!!meta.is_template,rel:0,
         topics:(meta.topics||[]).map(function(t){ return String(t).toLowerCase(); }).slice(0,8),forks:meta.forks_count||0,
@@ -1051,7 +1062,7 @@ document.getElementById("prd").addEventListener("change",function(e){
   if(f.size>400000){ showErr(out,'<p class="err">That file is large; paste the key sections instead.</p>'); return; }
   var rd=new FileReader();
   rd.onload=async function(){ var text=String(rd.result||"");
-    var features=prdFeatures(text);
+    var features=prdFeatures(text).filter(function(f){ return !adult(f); });
     if(!features.length){ showErr(out,'<p class="err">Couldn’t find features in that file. Use bullet points or short requirement lines.</p>'); return; }
     var minStars=Math.max(0,parseInt(document.getElementById("minstars").value,10)||0);
     var platform=document.getElementById("platform").value, preferStarters=document.getElementById("starters").value==="yes";

@@ -2,7 +2,14 @@
 
 Owner steps to list Replore in ChatGPT, Claude and Antigravity, then the official MCP registry. Sections 0 to 3 were
 rewritten on 2026-12-24 from the stores' own pages (links at each step); recheck a page if a screen looks different.
-Nothing here is submitted yet: every submit is the owner's.
+
+| Store | Status on 2026-12-25 |
+|---|---|
+| Claude | **Live** since 2026-12-24, as the plugin bundle |
+| ChatGPT | Version 1.0.1 **in review**. OpenAI expects to finish by 2027-01-08; once approved, press **Publish** on the plugin's page |
+| Antigravity | Installs from GitHub. No listing (section 3) |
+
+Every submit and publish is the owner's.
 
 ## 0. What gets submitted
 
@@ -83,7 +90,7 @@ whether an independent maker qualifies.
   > Pick up to three repos and it checks if they are safe to build on: the OpenSSF security score, known
   > vulnerabilities, the install command and the latest release.
   >
-  > No sign-in and no payment. It only reads public information and never changes anything. Licence notes are a plain
+  > No sign-in. It only reads public information and never changes anything. Licence notes are a plain
   > summary, not legal advice.
 
 ### Test questions
