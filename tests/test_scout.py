@@ -746,7 +746,7 @@ def test_web_page_is_safe_static(monkeypatch):
         assert "hidden" in m.group(0), m.group(0)
     assert len(re.findall(r'class="[^"]*rag-only', html)) >= 2 and "function applyRagCopy" in html
     assert "Hybrid search (RAG)" in (ROOT / "README.md").read_text(encoding="utf-8")
-    assert 'id="prdMany"' in html and "picks.length<=10" in html and "Plans work best with 10 or fewer repos" in html   # RS28f
+    assert 'id="prdMany"' in html and "picks.length<=10" in html and "Plans work best with 10 or fewer GitHub repos" in html   # RS28f
     assert "ask me 5 short questions that would most improve this plan" in html and "wait for my answers" in html   # RS28d
     assert "show me what the app will look like: make reference images or a simple" in html   # RS28h
     assert "Write the PRD only after I approve, and match what I approved." in html   # RS28h
@@ -766,7 +766,7 @@ def test_web_page_is_safe_static(monkeypatch):
     # RS28g: a long prompt never hides Claude/ChatGPT; they switch to copy-then-open
     assert 'linkMode(openLink, tooLong ? "https://claude.ai/new" : url, tooLong)' in html
     assert 'openLink.setAttribute("hidden"' not in html and 'gpt.setAttribute("hidden"' not in html
-    assert 'class="brand-tag"' in html and 'class="hero-pill"' not in html and "The repo scout for vibe coders" in html and "Don’t reinvent the wheel" in html   # RS54, RS106 owner taglines
+    assert 'class="brand-tag"' in html and 'class="hero-pill"' not in html and "The GitHub repo scout for vibe coders" in html and "Don’t reinvent the wheel" in html   # RS54, RS106 owner taglines
     # RS34: the page does run an AI relevance check, so no copy may claim otherwise
     for stale in ("There is no AI in this page", "For AI-written searches, a relevance check", "runs a semantic relevance check"):
         assert stale not in html, stale
@@ -783,7 +783,7 @@ def test_web_page_is_safe_static(monkeypatch):
     # RS35 trending: gallery tabs + home carousel; API-sorted, not scraped; no auto-rotate under reduced motion
     assert "function showTrending" in html and 'id="trendList"' in html and 'id="trendBtn"' in html and "function buildTrendList" in html
     assert "&sort=" in html and "github.com/trending" not in html
-    assert 'think(st,"Checking which repos fit")' in html and "function startOrb" not in html
+    assert 'think(st,"Checking which GitHub repos fit")' in html and "function startOrb" not in html
     # RS34: dropped repos sit at the end under a divider and show without a click (no hidden undo button)
     assert 'class="left-div"' in html and "Less likely to fit" in html and 'data-left="1"' in html
     assert 'id="showLeft"' not in html and "more we left out" not in html
@@ -844,7 +844,7 @@ def test_accessibility_baseline():
     css = (ROOT / "web" / "site.css").read_text(encoding="utf-8")
     assert re.search(r"\.x\{[^}]*min-width:44px;min-height:44px", css) and re.search(r"\.cmd \.copy\{[^}]*min-height:32px", css)
     var = lambda n: re.search(r"--" + n + r":(#[0-9a-f]{6})", css).group(1)
-    for fg, bg in (("good", "goodbg"), ("warn", "warnbg"), ("bad", "badbg"), ("muted", "bg"), ("muted", "wash"), ("muted", "mist-soft"), ("ink", "mist")):
+    for fg, bg in (("good", "goodbg"), ("warn", "warnbg"), ("bad", "badbg"), ("muted", "bg"), ("muted", "wash"), ("muted", "mist-soft"), ("ink", "mist"), ("stage-ink", "stage"), ("stage-soft", "stage")):
         assert _contrast(var(fg), var(bg)) >= 4.5, (fg, bg)
     assert "prefers-reduced-motion:reduce" in css and ":focus-visible{" in css
 
@@ -971,7 +971,7 @@ def test_rs103_look_and_story():
     assert "radial-gradient" not in css and "text-shadow" not in css and "backdrop-filter" not in css
     assert "fetch(" not in home and "setInterval(" not in home and "prefers-reduced-motion" in home
     used = set(re.findall(r"leo/[a-z]+\.webp", index + js))
-    assert used == {"leo/%s.webp" % p for p in ("icon", "hello", "wave", "search", "packing", "handoff", "walk")} and all((ROOT / "web" / u).exists() for u in used)
+    assert used == {"leo/%s.webp" % p for p in ("icon", "hello", "packing")} and all((ROOT / "web" / u).exists() for u in used)
     # the worked example says when it was checked, and every home section keeps true, plain words
     assert "Real results for that sentence, checked" in index and "The prompt is shortened" in index
     assert "—" not in re.sub(r"<!--.*?-->", "", index[index.index("<body"):index.index('id="launchModal"')], flags=re.S)

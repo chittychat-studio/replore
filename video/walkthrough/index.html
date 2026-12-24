@@ -2,36 +2,16 @@
 <html lang="en" data-resolution="landscape">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=1680, height=848" />
+<meta name="viewport" content="width=1980, height=762" />
 <title>Replore walkthrough</title>
-<!-- 33 s loop, made to play muted on the home page. Only the product window: the page itself draws the lines around it.
-     Screens are stills at 2x from the real page; only the camera and the pointer are added. Times are in SPEC.md. -->
-<style>
-  @font-face { font-family: "Gabarito"; font-weight: 400 900; src: url("assets/fonts/gabarito-latin.woff2") format("woff2"); }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1680px; height: 848px; overflow: hidden; background: #cfdfe9; }
-  #root { position: relative; width: 1680px; height: 848px; overflow: hidden; background: #cfdfe9; color: #06202b; font-family: "Gabarito", sans-serif; }
-  #win { position: absolute; inset: 0; overflow: hidden; background: #cfdfe9; }
-  .page { position: absolute; left: 0; top: 0; width: 1440px; height: 1080px; transform-origin: 0 0; opacity: 0; }
-  .page img { position: absolute; left: 0; top: 0; width: 1440px; height: 1080px; }
-  .page img.type { left: 134px; top: 448px; width: 754px; height: 86px; }
-  #wall { position: absolute; left: 0; top: 0; width: 1680px; height: 900px; opacity: 0; background: #edf3f7; }
-  .tpl { position: absolute; width: 516px; height: 322px; border-radius: 20px; opacity: 0; }
-  #ptr { position: absolute; left: 0; top: 0; width: 60px; height: 60px; opacity: 0; transform-origin: 8px 6px; }
-</style>
+<!-- 30.5 s loop, made to play muted on the home page. mid.html and phone.html are the same film cut for smaller screens. Whole pieces of the real product on the
+     page's own backdrop, so the video has no edge there; the pointer and the typing are added. Times are in SPEC.md. -->
+<link rel="stylesheet" href="assets/film.css" />
+<style>html, body, #root { width: 1980px; height: 762px; } #set { width: 1320px; height: 508px; transform: scale(1.5); }</style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="33" data-width="1680" data-height="848" data-no-timeline>
-  <div id="win">
-    <div class="page" id="p1"><img src="assets/ui/home.jpg" alt=""><span id="typing"></span></div>
-    <div class="page" id="p2"><img src="assets/ui/results.jpg" alt=""></div>
-    <div class="page" id="p3"><img src="assets/ui/login.jpg" alt=""></div>
-    <div class="page" id="p4"><img src="assets/ui/added.jpg" alt=""></div>
-    <div class="page" id="p5"><img src="assets/ui/plan.jpg" alt=""></div>
-    <div class="page" id="p6"><img src="assets/ui/guides.jpg" alt=""></div>
-    <div id="wall"></div>
-    <svg id="ptr" viewBox="0 0 24 24"><path d="M3.2 2.4 19.6 12l-7.2 1.7-3.6 6.6z" fill="#06202b" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg>
-  </div>
+<div id="root" data-composition-id="main" data-start="0" data-duration="30.5" data-width="1980" data-height="762" data-no-timeline>
+  <div id="set" data-cut="w"></div>
 </div>
 <script src="assets/film.js"></script>
 <script src="assets/walkthrough.js"></script>

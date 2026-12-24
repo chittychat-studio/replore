@@ -257,9 +257,9 @@ function ownerHue(o){ var h=0; for(var k=0;k<o.length;k++) h=(h*31+o.charCodeAt(
 function agoText(d){ var t=Date.parse(d); if(!t) return ""; var days=Math.floor((Date.now()-t)/864e5);
   return days<1?"today":days<2?"yesterday":days<31?days+" days ago":days<365?Math.round(days/30)+" mo ago":Math.round(days/365)+" yr ago"; }
 // RS51: "Explore" links: each tool takes the same owner/repo path as github.com; only a well-formed name gets links
-var EXPLORE=[["Diagram","https://gitdiagram.com/","See the repo as an architecture diagram (GitDiagram)"],
+var EXPLORE=[["Diagram","https://gitdiagram.com/","See the GitHub repo as an architecture diagram (GitDiagram)"],
   ["Digest","https://gitingest.com/","Turn the code into one text digest to paste into an AI chat (Gitingest)"],
-  ["Wiki","https://deepwiki.com/","Read AI-written docs for the repo and ask it questions (DeepWiki)"],
+  ["Wiki","https://deepwiki.com/","Read AI-written docs for the GitHub repo and ask it questions (DeepWiki)"],
   ["Browse","https://github1s.com/","Read the code in a VS Code-style viewer (GitHub1s)"],
   ["Edit","https://github.dev/","Open in github.dev, the web editor (sign in to GitHub)"]];
 function validRepoName(name){ name=String(name||""); return /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(name) && !/\/\.\.?$/.test(name); }
@@ -295,8 +295,8 @@ function trustHtml(gh, tr, spdx, repo){
     var cmd=installCmd(pk.system,pk.name);
     if(cmd) L.push('<b>Install</b> <code>'+esc(cmd)+'</code> <button type="button" class="trust-copy" data-cmd="'+esc(cmd)+'" title="Copy the command" aria-label="Copy the command">'+ico("copy")+'</button>');
     var lic=(pk.licenses||[]).filter(function(x){ return /^[A-Za-z0-9.+() -]{1,80}$/.test(String(x)); });
-    if(lic.length && lic.indexOf(spdx)<0) L.push('<b>Package license</b> '+esc(lic.join(", "))+' <span class="mut">(the repo says '+esc(spdx||"none")+')</span>');
-  } else if(pk&&pk.status==="none") L.push('<b>Package</b> <span class="mut">no published package matched this repo</span>');
+    if(lic.length && lic.indexOf(spdx)<0) L.push('<b>Package license</b> '+esc(lic.join(", "))+' <span class="mut">(the GitHub repo says '+esc(spdx||"none")+')</span>');
+  } else if(pk&&pk.status==="none") L.push('<b>Package</b> <span class="mut">no published package matched this GitHub repo</span>');
   else if(!pk||pk.status==="error") L.push('<b>Known vulnerabilities</b> '+NA);
   if(gh&&gh.limited) L.push('<span class="mut">GitHub\'s hourly limit is used up, try again later</span>');
   else {
@@ -347,7 +347,7 @@ function cardHtml(r,i,qtokens,lead){
       '" data-stars="'+(+r.stars||0)+'" data-pushed="'+esc(r.pushed||"")+'" data-i="'+(i==null?0:i)+'" data-part="'+(r.part==null?-1:+r.part)+'"'+(r.left?' data-left="1"':'')+'>'+
     '<div class="rc-in">'+
       '<div class="rc-nmrow"><h3 class="name"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" title="Open '+esc(r.name)+' on GitHub">'+esc(repo)+'</a></h3>'+
-        '<span class="owner">by '+esc(owner)+'</span>'+(r.pinned?'<span class="rc-pin">The repo you entered</span>':'')+'</div>'+   // RS27b
+        '<span class="owner">by '+esc(owner)+'</span>'+(r.pinned?'<span class="rc-pin">The GitHub repo you entered</span>':'')+'</div>'+   // RS27b
       '<p class="desc">'+descHtml(r)+'</p>'+
       '<div class="rc-tags"><span class="tag '+v.c+(v.i==="ban"?' t-ban':'')+'" title="License: '+esc(r.spdx)+' · '+esc(paid)+' · Completely free? '+esc(free)+'">'+ico(v.i)+esc(v.t)+'</span>'+
         (r.starter?'<span class="tag t-star" title="A ready-made template to start your project from">Starter</span>':'')+
@@ -839,7 +839,7 @@ function prdFeatures(text){
 function renderGrouped(groups, excluded, note){
   var total=groups.reduce(function(n,g){return n+g.repos.length;},0);
   if(!total) return '<div class="panel"><p class="err">No repository matched for any feature.</p></div>';
-  var h='<div class="res-head"><h2>Grouped by need</h2><span class="mut">'+total+' repos</span></div>'+
+  var h='<div class="res-head"><h2>Grouped by need</h2><span class="mut">'+total+' GitHub repos</span></div>'+
     '<p class="mut" style="margin:0 4px 8px">'+esc(note||"")+'</p>';
   groups.forEach(function(g){
     var gtokens=sigTokens(g.query);
@@ -847,7 +847,7 @@ function renderGrouped(groups, excluded, note){
     if(!g.repos.length){ h+='<p class="mut" style="margin:0 4px">No match.</p>'; return; }
     h+='<div class="grid">'+g.repos.map(function(r){return cardHtml(r,null,gtokens);}).join("")+'</div>';
   });
-  h+='<details class="excl"><summary>How we searched</summary>'+total+' open-source repos for '+groups.length+' needs, each listed under the first search that found it. '+howSearched(null,excluded)+'</details>'+
+  h+='<details class="excl"><summary>How we searched</summary>'+total+' open-source GitHub repos for '+groups.length+' needs, each listed under the first search that found it. '+howSearched(null,excluded)+'</details>'+
     PLUGIN_CTA;
   return h;
 }
@@ -934,7 +934,7 @@ async function run(){
   if(!like){ var rt=repoInText(text); if(rt){ like=rt.like; text=rt.rest; softLike=rt.soft; } }   // RS27b: repos go in the search bar
   var st=document.getElementById("status"), out=document.getElementById("out"), go=document.getElementById("go");
   out.innerHTML=""; if(window.__resetPicks) window.__resetPicks(); syncClearQ();
-  if(!text && !like){ st.textContent="Type what you're building, or paste a repo to find similar ones."; return; }
+  if(!text && !like){ st.textContent="Type what you're building, or paste a GitHub repo to find similar ones."; return; }
   if(text.length>200){ st.textContent=""; showErr(out,'<p class="err">Too long. Use a short sentence (max 200 characters).</p>'); return; }
   if(text && harmful(text)){ showErr(out,'<p class="err">I can’t help find tools for that.</p>'+
     '<p class="mut">For learning security on systems you own, try: "learn web security by hacking a practice app".</p>'); return; }
@@ -953,10 +953,10 @@ async function run(){
     if(like&&softLike){ try{ await repoMeta(parseRepo(like)); }   // "client/server" is words, not a repo: search the text as typed
       catch(e){ if(/rate limit/i.test(e.message)) throw e; like=""; text=origText; } if(gen!==window.__runGen) return; }
     if(like){
-      think(st,"Finding the repo");
+      think(st,"Finding the GitHub repo");
       var target=await resolveRepo(like);
       if(gen!==window.__runGen) return;
-      if(!target) throw new Error("Couldn\u2019t find a repo called \u201c"+like.slice(0,60)+"\u201d on GitHub. Try a few words from its name.");
+      if(!target) throw new Error("Couldn\u2019t find a GitHub repo called \u201c"+like.slice(0,60)+"\u201d on GitHub. Try a few words from its name.");
       think(st,"Looking up "+target);
       var meta;
       try{ meta=await repoMeta(target); }
@@ -966,15 +966,15 @@ async function run(){
       var pinned={name:clean(meta.full_name||target),stars:meta.stargazers_count||0,spdx:meta.license&&meta.license.spdx_id,pushed:(meta.pushed_at||"").slice(0,10),
         url:meta.html_url||("https://github.com/"+target),desc:clean(meta.description),starter:!!meta.is_template,rel:0,
         topics:(meta.topics||[]).map(function(t){ return String(t).toLowerCase(); }).slice(0,8),forks:meta.forks_count||0,
-        lang:typeof meta.language==="string"?meta.language:"",whyText:"The repo you entered",pinned:true};   // RS27b: shown first, then the similar ones
+        lang:typeof meta.language==="string"?meta.language:"",whyText:"The GitHub repo you entered",pinned:true};   // RS27b: shown first, then the similar ones
       queries=altQueries(meta,platform);
-      if(!queries.length) throw new Error("That repo has no topics or description to search from.");
+      if(!queries.length) throw new Error("That GitHub repo has no topics or description to search from.");
       if(!(meta.topics||[]).length && !text)   // no topics AND no typed words → note explains we matched on description; with text, the words drive the search so the note is moot (RS27a)
         window.__likeNote="“"+esc(clean(meta.full_name||target))+"” has no GitHub topics, so we matched on its description. "+
-          "For matches based on what the repo actually does, the plugin reads the repo itself. "+
+          "For matches based on what the GitHub repo actually does, the plugin reads the repo itself. "+
           "<button type=\"button\" class=\"link-btn\" data-open=\"pluginModal\">Use the plugin</button>";
       seen[clean(meta.full_name||target)]=null;  // the original is not repeated among the similar ones; it is pinned first instead (RS27b)
-      heading="Repos like "+(meta.full_name||target);
+      heading="GitHub repos like "+(meta.full_name||target);
       if(text){  // combine: narrow the similar-repo search by the typed words (RS27a)
         queries=queries.map(function(q){return (q+" "+text).trim();});
         heading+=" · matching “"+text+"”";
@@ -1004,7 +1004,7 @@ async function run(){
     var parts=like?[]:ideaParts(text); ranked.forEach(function(r){ r.part=partOf(r,parts,queries); });
     var top=ranked.slice(0,60);  // sane upper bound; we no longer cap at 20
     var gate=null;
-    if(top.length || window.__ragIndex!==false){ think(st,"Checking which repos fit");   // RS34 check on the top 30; RS42: an empty
+    if(top.length || window.__ragIndex!==false){ think(st,"Checking which GitHub repos fit");   // RS34 check on the top 30; RS42: an empty
       var drops=await relevanceGate(like?(text+" (similar to "+like+")"):text, top.slice(0,30));   // list still asks the index
       if(gen!==window.__runGen) return;
       if(window.__ragCfg) applyRagCopy(ragRan(drops));   // RS42b: claim "words and meaning" only when it ran for this search
@@ -1019,7 +1019,7 @@ async function run(){
           var nb=(drops.neighbors||[]).filter(function(x){ return !Object.prototype.hasOwnProperty.call(seen,x.name); }), score={};
           nb.forEach(function(x){ score[x.name.toLowerCase()]=x.score; });
           if(nb.length && !(window.__ghLeft!=null && window.__ghLeft<=1)){   // RS41: skip only when GitHub says we're nearly out
-            try{ think(st,"Checking repos found by meaning");   // indexed repos (already AI-checked) count only once GitHub confirms them
+            try{ think(st,"Checking GitHub repos found by meaning");   // indexed repos (already AI-checked) count only once GitHub confirms them
               var found=(await search(confirmQueries(nb.map(function(x){ return x.name; }))[0]))
                 .filter(function(it){ return it && score[String(it.full_name||"").toLowerCase()]!=null; });
               var conf=keep(found,minStars,platform,{license:0,stale:0,low:0,fork:0,harm:0},seen);   // not counted as "excluded"
@@ -1222,26 +1222,25 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
   if(!out||!bar) return;
   var picks=[];  // [{name,url,desc}] of ticked repos
   function idx(url){ for(var i=0;i<picks.length;i++) if(picks[i].url===url) return i; return -1; }
-  // RS103: the bar at the bottom is Leo's satchel: what is in the plan, each repo removable, and one tap to your own AI
-  var list=document.getElementById("bagList"), bagLeo=document.getElementById("bagLeo"), bagNote=document.getElementById("bagNote");
+  // RS103: the bar at the bottom: what is in the plan, each repo removable, and one tap to your own AI
+  var list=document.getElementById("bagList"), bagTo=countEl, bagNote=document.getElementById("bagNote");
   function short(n){ return String(n).split("/").pop(); }
   function refresh(){ var n=picks.length;
     if(document.body) document.body.classList.toggle("has-bag", !!n);
     if(!n){ bar.setAttribute("hidden",""); return; }
-    bar.removeAttribute("hidden"); countEl.textContent=n+" repo"+(n===1?"":"s")+" in your plan"; if(bagNote) bagNote.textContent="";
+    bar.removeAttribute("hidden"); countEl.textContent=n+" GitHub repo"+(n===1?"":"s")+" in your plan"; if(bagNote) bagNote.textContent="";
     if(list) list.innerHTML=picks.map(function(p){ return '<li><span>'+esc(short(p.name))+'</span><button type="button" data-unpack="'+esc(p.url)+'" aria-label="Remove '+esc(p.name)+' from your plan">'+ico("x")+'</button></li>'; }).join("");
-    if(bagLeo) bagLeo.src=n>1?"leo/handoff.webp":"leo/packing.webp";
     wire(buildPrompt(), document.getElementById("bagClaude"), document.getElementById("bagGpt")); }
   function unpack(url){ var cb=[].filter.call(out.querySelectorAll(".pick-cb"),function(c){ return c.getAttribute("data-url")===url; })[0];
     if(cb){ cb.checked=false; cb.dispatchEvent(new Event("change",{bubbles:true})); } else { var i=idx(url); if(i>=0){ picks.splice(i,1); refresh(); } } }
   if(list&&list.addEventListener) list.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-unpack]"); if(!b) return;
     unpack(b.getAttribute("data-unpack")); var nx=list.querySelector("button"); if(nx) nx.focus(); });
-  // a repo you add flies into the satchel (transform and opacity only; nothing under reduced motion)
-  function fly(cb){ var from=cb.closest&&cb.closest(".pick"); if(!from||!bagLeo||reducedMotion()||!canAnimate()||!from.getBoundingClientRect) return;
-    var a=from.getBoundingClientRect(), b=bagLeo.getBoundingClientRect(); if(!b.width||!a.width) return;
+  // a repo you add flies into the bar (transform and opacity only; nothing under reduced motion)
+  function fly(cb){ var from=cb.closest&&cb.closest(".pick"); if(!from||!bagTo||reducedMotion()||!canAnimate()||!from.getBoundingClientRect) return;
+    var a=from.getBoundingClientRect(), b=bagTo.getBoundingClientRect(); if(!b.width||!a.width) return;
     var c=document.createElement("span"); c.className="fly"; c.textContent=short(cb.getAttribute("data-name")); c.style.left=a.left+"px"; c.style.top=a.top+"px"; document.body.appendChild(c);
     c.animate([{transform:"none",opacity:1},{transform:"translate("+(b.left+b.width/2-a.left-30)+"px,"+(b.top+b.height*.55-a.top)+"px) scale(.35)",opacity:.2}],{duration:460,easing:"cubic-bezier(.5,0,.3,1)"})
-      .finished.then(function(){ c.remove(); bagLeo.animate([{transform:"none"},{transform:"translateY(-7px)"},{transform:"none"}],{duration:320,easing:EASE_OUT}); },function(){ c.remove(); }); }
+      .finished.then(function(){ c.remove(); bagTo.animate([{transform:"none"},{transform:"translateY(-7px)"},{transform:"none"}],{duration:320,easing:EASE_OUT}); },function(){ c.remove(); }); }
   window.__resetPicks=function(){ picks=[]; refresh(); };
   // event delegation so it keeps working after results re-render
   out.addEventListener("change",function(e){ var cb=e.target;
@@ -1390,7 +1389,7 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
   function row(k,label,html){ return '<dl class="ln-row" style="'+cv(k)+'"><span class="ln-ic" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+I[k]+'</svg></span><dt>'+label+'</dt><dd>'+html+'</dd></dl>'; }
   function isMobile(){ return A.kind==="ios"||A.kind==="android"||(A.kind==="game"&&A.gplat==="mobile"); }
   function rows(){ var k=A.kind, m=isMobile(), out=[];
-    var host={static:["<b>Netlify</b>, <b>GitHub Pages</b>, <b>Cloudflare Pages</b> or <b>GoDaddy</b>","Any of them puts a simple site live in minutes with free HTTPS: Netlify by drag and drop, GitHub Pages straight from your repo, Cloudflare Pages on a fast global network, GoDaddy if your domain or hosting is already there. Need a server later? Vercel, Render or Cloudflare Workers."],
+    var host={static:["<b>Netlify</b>, <b>GitHub Pages</b>, <b>Cloudflare Pages</b> or <b>GoDaddy</b>","Any of them puts a simple site live in minutes with free HTTPS: Netlify by drag and drop, GitHub Pages straight from your GitHub repo, Cloudflare Pages on a fast global network, GoDaddy if your domain or hosting is already there. Need a server later? Vercel, Render or Cloudflare Workers."],
       next:["<b>Vercel</b>","or Netlify / Cloudflare Pages. Built for Next.js, with a preview for every change."],
       api:["<b>Render</b>","or Cloudflare Workers / Railway / Fly.io. Runs your server; keep the database in the same region."],
       ai:["<b>Vercel</b> (front end) + <b>Render</b> (API)","or Cloudflare Workers for both. Your model key stays on the server, never in the browser."],
@@ -1500,7 +1499,7 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
   function plainList(arr){ return arr.map(function(it){ return "- ["+it[0]+"] "+it[1]+(it[2]?" ("+it[2]+")":""); }).join("\n"); }
   function prompt(){ var L=lists(), q=((document.getElementById("q")||{}).value||"").trim(), picks=window.__getPicks?window.__getPicks():[];
     return "You are a senior DevOps and launch engineer. Help me launch my app safely.\n\n"+(q?"I want to build: "+q+"\n":"")+
-      "My answers:\n"+answers()+"\n\n"+(picks.length?"It is built on these open-source repos. "+DATA_GUARD+"\n"+picks.map(function(r,i){ return (i+1)+". "+r.name+": "+r.url; }).join("\n")+"\n\n":"")+
+      "My answers:\n"+answers()+"\n\n"+(picks.length?"It is built on these open-source GitHub repos. "+DATA_GUARD+"\n"+picks.map(function(r,i){ return (i+1)+". "+r.name+": "+r.url; }).join("\n")+"\n\n":"")+
       "Starting checklist (from Replore):\nBefore launch:\n"+plainList(L.before)+"\nAfter go-live:\n"+plainList(L.after)+"\n\n"+
       "First ask me up to 5 short questions that would most change the plan, all in one numbered message, then wait for my answers. "+
       "Then write a launch plan: where to host and why (check today's free-tier limits and prices; say when you are unsure), "+
@@ -1528,7 +1527,7 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
     var tb=t.closest&&t.closest(".ln-tab"); if(tb){ tab=tb.getAttribute("data-t"); render();
       var g=plan.querySelectorAll(".ln-group"); if(!reduceLn&&canAnimate()) [].forEach.call(g,function(x,i){ x.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:240,delay:i*40,easing:"cubic-bezier(.22,1,.36,1)",fill:"backwards"}); }); return; }
     if(t.closest&&t.closest("#lnAsk")&&window.__handoff){ var pi=document.getElementById("prdIncl"); if(pi) pi.hidden=true; window.__handoff(prompt(),"Your launch plan, by your own AI",
-      "Replore doesn't write it: your <b>own</b> AI does, free and private. The prompt has your answers, the checklist and the repos you picked. Copy it into any AI agent, or open it in Claude, ChatGPT or Gemini."); return; }
+      "Replore doesn't write it: your <b>own</b> AI does, free and private. The prompt has your answers, the checklist and the GitHub repos you picked. Copy it into any AI agent, or open it in Claude, ChatGPT or Gemini."); return; }
     if(t.closest&&t.closest("#lnCopy")){ var L=lists(), b=t.closest("#lnCopy"), lbl=b.textContent,
         txt=view==="stack"?"My answers:\n"+answers()+"\n\nLaunch stack:\n"+planText():(view==="before"?"Pre-launch checklist:\n"+plainList(L.before):"Post go-live checklist:\n"+plainList(L.after));
       var ok=function(){ b.textContent="Copied"; setTimeout(function(){ b.textContent=lbl; },1400); };
@@ -1549,8 +1548,8 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
 var TREND_TABS={rising:"New & popular", stars:"Most stars", forks:"Most forks"};
 var TREND_NOTE={
   rising:"Created in the last 30 days, most stars first.",
-  stars:"The most-starred open-source repos on GitHub that are still maintained.",
-  forks:"The most-forked open-source repos on GitHub that are still maintained."};
+  stars:"The most-starred open-source GitHub repos that are still maintained.",
+  forks:"The most-forked open-source GitHub repos that are still maintained."};
 function trendingQuery(kind, now){
   if(kind==="stars") return {q:"stars:>10000", sort:"stars"};
   if(kind==="forks") return {q:"forks:>2000", sort:"forks"};
@@ -1595,7 +1594,7 @@ async function showTrending(kind, fromTab){   // fromTab: switching lists on the
   var gen=++window.__runGen; window.__busy=false; setGoBusy(false);
   if(window.__gateCtl) try{ window.__gateCtl.abort(); }catch(_){}   // RS41: a running AI check is no longer needed
   var out=document.getElementById("out"), st=document.getElementById("status");
-  if(!fromTab) think(st,"Loading trending repos");
+  if(!fromTab) think(st,"Loading trending GitHub repos");
   var keepY=window.scrollY, keepF=fromTab?JSON.parse(JSON.stringify(resFlags())):null;
   try{
     var got=await fetchTrending(kind); if(gen!==window.__runGen) return;

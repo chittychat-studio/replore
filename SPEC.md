@@ -860,7 +860,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
     `AGENTS.md` suggest the free Context7 MCP server so the user's own agent reads current docs for the repos they
     pick. Replore never calls, installs or configures it (RS1, RS11, RX4 unchanged).
 
-- **RS54** Tagline (owner decision 2026-10-22; numbered RS53 in #72, renumbered because the trust check #71 holds RS53). Replore is described as **"the repo scout for vibe coders"** with the
+- **RS54** Tagline (owner decision 2026-10-22; numbered RS53 in #72, renumbered because the trust check #71 holds RS53). Replore is described as **"the GitHub repo scout for vibe coders"** with the
   line **"Find it before you build it."** It is not called an agent: it finds and explains repos and never writes code
   into the user's project (RX4). Used in the page `<title>`, its meta description, the hero pill (replacing "AI-powered
   repo finder"), the hero subline, the top of the README, and the plugin and marketplace descriptions.
@@ -1026,7 +1026,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   tags, stars and licence, a dark Details button. Hover or keyboard focus turns a card dark. Details opens a side panel
   with the rest of card A (why it fits, Open on GitHub, Diagram / Wiki / Code, the trust check); the card's own extras
   move into the panel and back, so "Add to plan" stays one checkbox.
-- **RS68** The tagline ("The repo scout for vibe coders", RS54) sits under the Replore wordmark in the header, in small
+- **RS68** The tagline ("The GitHub repo scout for vibe coders", RS54) sits under the Replore wordmark in the header, in small
   mono type, instead of as a pill above the hero title (owner 2026-10-23). Leo and the globe are bigger now that the hero has room
   (laptops: the stage size runs 190 to 310 px with the window height; phones: Leo 156 px). A card added to the plan
   keeps the opposite colour (the hover look), so picked repos stand out (owner 2026-10-23).
@@ -1464,6 +1464,16 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   springs with no bounce, once each, transform and opacity only. Windows, the phone menu and the FAQ close as softly as they open, and
   pages of the site (the templates too) dissolve into each other where the browser can. The icon everywhere is Leo's real head. Leo always
   faces the words beside him (owner: "let leo face the text"): `.turn` mirrors a pose that looks away.
+- **RS107** The studio (owner 2026-12-24: "video on home page diesnt sync witht he section looks like truncated video", "the edges are not
+  seamless", "the light blue in the hero also is not great need it professional studio style", "too many leo only have where needed").
+  It replaces RS106's light blue and its product window. The top bar, the hero and the film share one dark backdrop (`--stage`, the same
+  value as `--ink`; the greys are neutral, on the templates store too). The film is cut on that colour, so it has no edge on the page: it
+  shows only whole product pieces, never a crop, under the visitor's sentence, and that bar lines up with the page column. Phones get their own
+  cut from the phone screens (`web/tour-phone.mp4`). It repeats without a join after 30.5 s. The bar in the film has no Find code button, so there
+  is only one on the screen. Leo appears once on the home page (the hero, standing on the film's bar), once in the results ("Leo would start
+  here"), once on the 404 page, and as the logo; nowhere else. The menu links to the templates on every page. The site uses
+  the full desktop width (`--w` 2200px, "use the entire desktop width"), and laptops and tablets get a third cut of the film (`web/tour-mid.mp4`).
+  Wherever the site speaks of a repo it says "GitHub repo" (owner: "anywhere you say repo make it Github Repo"); the prompts keep their wording.
 - **RX1** Scraping github.com HTML, or any non-API source.
 - **RX2** Caching results on disk. (Scope: the plugin and its scripts. A server-side index of repo metadata is allowed only as RS42 Phase 2, after its gates.)
 - **RX3** Ranking by forks, trending or download counts. (Relevance, stars and license-freedom are the only

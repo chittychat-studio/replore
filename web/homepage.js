@@ -19,11 +19,15 @@
   // the walkthrough: plays muted while it is in view, never by itself under reduced motion or data saver; the button always stops it
   var vid=$("tourVid"), vb=$("tourBtn"), held=still||!!(navigator.connection&&navigator.connection.saveData);
   if(vid&&vb){
+    // three cuts of one film, so its words stay readable: phones, tablets and small laptops, and the full desktop width
+    var cuts=[["(max-width:640px)","tour-phone"],["(max-width:1240px)","tour-mid"]], cut=function(){ var n="tour"; cuts.some(function(c){ return matchMedia(c[0]).matches&&(n=c[1]); });
+      if(vid.getAttribute("src")===n+".mp4") return; var at=vid.currentTime||0, on=!vid.paused; vid.poster=n+".webp"; vid.src=n+".mp4"; if(at) vid.currentTime=at; if(on) vid.play().catch(function(){}); };
+    cut(); cuts.forEach(function(c){ matchMedia(c[0]).addEventListener("change",cut); });
     var label=function(){ vb.textContent=vid.paused?(vid.currentTime?"Play":"Watch it work"):"Pause"; $("tour").classList.toggle("on",!vid.paused); };
     var play=function(){ var p=vid.play(); if(p) p.catch(label); };
     ["play","pause","ended"].forEach(function(e){ vid.addEventListener(e,label); });
     // the line beside Leo follows the film: [second it starts, what it says]
-    var LINES=[[0,"Say what you want to build"],[4.8,"Leo finds free code that fits"],[9.3,"He reads the licence for you"],[13.5,"Fill in the parts you still need"],[18.5,"Send the plan to your own AI"],[25.7,"Set it up with free guides"],[29.95,"Or start from a finished design"]];
+    var LINES=[[0,"Leo finds free code that fits"],[4,"He reads the licence for you"],[8.5,"Fill in the parts you still need"],[13.5,"Send the plan to your own AI"],[18.5,"Set it up with free guides"],[23,"Or start from a finished design"],[26.95,"Now say what you want to build"]];
     var line=$("tourLine"), said=0;
     vid.addEventListener("timeupdate",function(){ var n=0; LINES.forEach(function(l,i){ if(vid.currentTime>=l[0]-.12) n=i; }); if(n===said) return; said=n;
       var A=!still&&window.Motion&&window.Motion.animate; if(!A){ line.textContent=LINES[n][1]; return; }
@@ -56,16 +60,14 @@
   var all=function(s,r){ return (r||document).querySelectorAll(s); };
   [[".how","h2"],[".trend",".trend-h>*"],[".tools",".tools-t>*,.term"],[".launch","div>*"],[".price",">*"],[".faq","h2,details"]].forEach(function(p){
     var s=document.querySelector(p[0]); if(s) when(p[0]===".how"?s.querySelector("h2"):s,[rise(all(p[1][0]===">"?":scope"+p[1]:p[1],s))]); });
-  [].forEach.call(all(".bd"),function(card){ var more={"bd-ask":[["mark",{y:8,gap:.14,delay:.25}],["img",{y:44,delay:.15}]],"bd-check":[[".pick-list li",{gap:.12,delay:.12}],[".pick-list em",{y:0,delay:.8}]],
-    "bd-plan":[[".bp-p p",{y:12,gap:.1,delay:.15}],["img",{y:44,delay:.2}]]}[card.classList[1]]||[];
+  [].forEach.call(all(".bd"),function(card){ var more={"bd-ask":[["mark",{y:8,gap:.14,delay:.25}],[".heard li",{y:14,gap:.1,delay:.3}]],"bd-check":[[".pick-list li",{gap:.12,delay:.12}],[".pick-list em",{y:0,delay:.8}]],
+    "bd-plan":[[".bp-p p",{y:12,gap:.1,delay:.15}]]}[card.classList[1]]||[];
     when(card,[rise([card],{y:36})].concat(more.map(function(m){ return rise(all(m[0],card),m[1]); }))); });
   when(document.querySelector(".foot-in"),[rise(all(".foot-in>*"),{y:16})],.1);
 
-  // tied to the scroll itself: the words fall back, the film comes forward with Leo on it, and Leo walks towards the launch part (he is turned round, so his own left is the page's right)
+  // tied to the scroll itself: the words fall back as the film comes up
   var tie=function(el,frames,o){ if(el) M.scroll(M.animate(el,frames,{ease:"linear"}),o); };
   if(matchMedia("(min-width:861px)").matches){
     tie(document.querySelector(".hero-copy"),{transform:["translateY(0px)","translateY(-28px)"],opacity:[1,0]},{target:document.querySelector(".hero"),offset:["start start","end start"]});
-    tie($("tour"),{transform:["scale(1)","scale(1.06)"]},{target:document.querySelector(".hero"),offset:["start start","end start"]});
   }
-  var la=document.querySelector(".launch"); if(la) tie(la.querySelector("img"),{transform:["translateX(60px)","translateX(-24px)"]},{target:la,offset:["start end","end start"]});
 })();
