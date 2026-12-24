@@ -12,25 +12,25 @@
 <meta property="og:site_name" content="Replore">
 <meta property="og:url" content="https://replore.cardzo.co.in/">
 <meta property="og:title" content="Replore: the repo scout for vibe coders">
-<meta property="og:description" content="Find it before you build it. Describe your idea in plain words. Get the open-source GitHub repos that fit, with a plain license verdict.">
+<meta property="og:description" content="Don’t reinvent the wheel. Describe your idea in plain words. Get the open-source GitHub repos that fit, with a plain license verdict.">
 <meta property="og:image" content="https://replore.cardzo.co.in/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Replore: find it before you build it. Leo the scout waves beside the headline.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Replore: the repo scout for vibe coders">
-<meta name="twitter:description" content="Find it before you build it. Describe your idea in plain words. Get the open-source GitHub repos that fit, with a plain license verdict.">
+<meta name="twitter:description" content="Don’t reinvent the wheel. Describe your idea in plain words. Get the open-source GitHub repos that fit, with a plain license verdict.">
 <meta name="twitter:image" content="https://replore.cardzo.co.in/og.jpg">
 <link rel="canonical" href="https://replore.cardzo.co.in/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css?v=22e24b2270">
-<link rel="stylesheet" href="site.css?v=916f1afe2b">
+<link rel="stylesheet" href="site.css?v=7915487dfb">
 </head>
 <body class="home">
 <a class="skip" href="#q">Skip to search</a>
 <header class="top">
-  <button type="button" class="brand" id="brandHome" aria-label="Replore, back to the start"><svg class="mark" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 8V4.6" stroke="currentColor" stroke-width="2.6"/><circle cx="16" cy="3.4" r="2.6" fill="currentColor"/><rect x="2" y="7.5" width="28" height="22.5" rx="9" fill="currentColor"/><path d="M8.2 20.4a3.3 3.3 0 0 1 6 0M17.8 20.4a3.3 3.3 0 0 1 6 0" fill="none" stroke="var(--eye,#fff)" stroke-width="2.7" stroke-linecap="round"/></svg><span>Replore</span></button>
+  <button type="button" class="brand" id="brandHome" aria-label="Replore, back to the start"><img class="mark" src="leo/icon.webp" alt="" width="44" height="41"><span>Replore</span></button>
   <nav class="nav" id="nav" aria-label="Site">
     <a class="nav-btn" href="#how">How it works</a>
     <button type="button" id="trendBtn" class="nav-btn">Trending</button>
@@ -43,7 +43,7 @@
   <section class="hero">
     <div class="hero-in">
       <div class="hero-copy">
-        <h1>Find it before you&nbsp;build&nbsp;it.</h1>
+        <h1>Don’t reinvent the&nbsp;wheel.</h1>
         <p class="sub">Describe your app. Leo finds GitHub code you can reuse, explains what the licence lets you do, and writes the build plan prompt for your AI.</p>
       </div>
       <div class="search">
@@ -59,7 +59,6 @@
         <button id="optsBtn" class="opts" type="button" aria-haspopup="dialog">Choose stack or platform</button>
       </div>
       <input id="prd" type="file" accept=".md,.markdown,.txt,.text,text/plain,text/markdown" hidden>
-      <div class="hero-leo" aria-hidden="true"><img src="leo/wave.webp" alt="" width="417" height="683" fetchpriority="high"></div>
     </div>
   </section>
   <div class="stage">
@@ -70,12 +69,17 @@
   <section class="out-wrap" aria-label="Results"><div id="out" class="results"></div></section>
 
   <div class="home-only">
-    <section class="how" id="how" aria-labelledby="howH">
-      <h2 id="howH">One idea, start to finish</h2>
+    <section class="film" id="how" aria-label="Replore at work">
       <figure class="tour" id="tour">
-        <video id="tourVid" muted playsinline preload="none" width="1280" height="720" poster="tour.webp" aria-label="A 36 second silent walkthrough. An idea is typed into the search, Leo picks a repo and reads its licence, a login library is added, and the finished prompt goes to Claude. Then the setup guides and website templates."><source src="tour.mp4" type="video/mp4"></video>
+        <p class="tour-line" id="tourLine" aria-hidden="true">Say what you want to build</p>
+        <video id="tourVid" muted playsinline loop preload="none" width="1680" height="848" poster="tour.webp" aria-label="A silent walkthrough of 33 seconds that repeats. An idea is typed into the search, Leo picks a repo and reads its licence, a login library is added, and the finished prompt goes to Claude. Then the setup guides and website templates."><source src="tour.mp4" type="video/mp4"></video>
+        <div class="tour-leo" id="heroLeo" aria-hidden="true"><img class="turn" src="leo/hello.webp" alt="" width="448" height="684" fetchpriority="high"></div>
         <button type="button" id="tourBtn" class="btn btn-light">Watch it work</button>
       </figure>
+    </section>
+
+    <section class="how" aria-labelledby="howH">
+      <h2 id="howH">One idea, start to finish</h2>
       <div class="board">
         <article class="bd bd-ask">
           <h3><i>1</i>You say it in a sentence</h3>
@@ -135,7 +139,7 @@
     </section>
 
     <section class="launch" aria-labelledby="laH">
-      <img src="leo/walk.webp" alt="Leo walking with a lantern" width="488" height="688" loading="lazy" decoding="async">
+      <img class="turn" src="leo/walk.webp" alt="Leo walking with a lantern" width="488" height="688" loading="lazy" decoding="async">
       <div><h2 id="laH">Built it? Leo helps you launch</h2>
         <p>Tell him what you made. He suggests a host, database, sign-in and payments, then gives you the checks for before and after launch.</p>
         <div class="acts"><button type="button" class="btn" id="launchBtn">Plan my launch</button><button type="button" class="link-btn" id="vbPre">Checks before launch</button><button type="button" class="link-btn" id="vbPost">Checks after launch</button></div></div>
@@ -161,7 +165,7 @@
 
 <footer class="foot">
   <div class="foot-in">
-    <p class="foot-b"><svg class="mark" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 8V4.6" stroke="currentColor" stroke-width="2.6"/><circle cx="16" cy="3.4" r="2.6" fill="currentColor"/><rect x="2" y="7.5" width="28" height="22.5" rx="9" fill="currentColor"/><path d="M8.2 20.4a3.3 3.3 0 0 1 6 0M17.8 20.4a3.3 3.3 0 0 1 6 0" fill="none" stroke="var(--eye,#fff)" stroke-width="2.7" stroke-linecap="round"/></svg><b>Replore</b><span class="brand-tag">The repo scout for vibe coders</span></p>
+    <p class="foot-b"><img class="mark" src="leo/icon.webp" alt="" width="44" height="41"><b>Replore</b><span class="brand-tag">The repo scout for vibe coders</span></p>
     <nav aria-label="More">
       <a href="/templates/">Templates</a>
       <a href="/guides">Setup guides</a>
@@ -199,7 +203,7 @@
 <input id="like" type="hidden">
 <div class="modal" id="launchModal"><div class="sheet ln-sheet">
   <button class="x" data-close aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
-  <div class="ln-head"><img src="leo/walk.webp" alt="" width="488" height="688" decoding="async">
+  <div class="ln-head"><img class="turn" src="leo/walk.webp" alt="" width="488" height="688" decoding="async">
     <div><h2 id="lnTitle">Launch it <em>with Leo</em></h2>
     <p class="mut" id="lnSay">Answer a few taps and I’ll plan where it lives: host, domain, database, sign-in, payments and cost.</p></div></div>
   <div class="ln-cols"><div id="lnQs"></div><aside class="ln-plan" id="lnPlan" aria-live="polite"></aside></div>
@@ -398,7 +402,7 @@
 
 <script src="vendor/lenis-1.3.26/lenis.min.js" defer></script>
 <script src="vendor/motion-14.1.0/motion.js" defer></script>
-<script src="app.js?v=b955ea7b24" defer></script>
-<script src="homepage.js?v=61883f5a97" defer></script>
+<script src="app.js?v=a72b5f995b" defer></script>
+<script src="homepage.js?v=d3af159e31" defer></script>
 </body>
 </html>

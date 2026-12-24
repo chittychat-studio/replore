@@ -12,9 +12,15 @@ How to cut a release: README, Development (SPEC RS81).
   the vendored Firebase SDK are removed; `/pro` redirects to `/guides`.
 - The five setup guides that were for Pro only are open to everyone at `/guides`, with their text in `web/guides/`. Numbered
   steps now keep counting after a nested list (RS104).
-- A 36 second walkthrough on the home page shows one idea going from a sentence to a build plan (RS104).
+- A walkthrough on the home page shows one idea going from a sentence to a build plan (RS104).
 - The home page no longer states a daily search limit that was not switched on.
 - The plugin's meaning-ranking key is `REPLORE_PLUGIN_KEY`; `REPLORE_KEY` still works.
+
+### One scene, smoother motion, a new icon
+- New headline: "Don’t reinvent the wheel." (RS106).
+- The hero and the walkthrough are one scene: Leo waves from on top of the product window, and the line beside him follows the film (RS106).
+- Scrolling, reveals, windows and page changes share one soft, bounce-free motion, built on Motion (RS106).
+- Leo's own head is the icon on the site, in browser tabs and in the plugin listings (RS106).
 
 ### Hosted MCP server
 - `https://replore.cardzo.co.in/mcp`: `find_repos` and `check_repos` for ChatGPT, Claude, Antigravity and any MCP client that
