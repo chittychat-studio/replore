@@ -21,7 +21,7 @@ const s = {};
 const LS = { m: {}, getItem(k){ return Object.prototype.hasOwnProperty.call(this.m, k) ? this.m[k] : null; }, setItem(k, v){ this.m[k] = String(v); }, removeItem(k){ delete this.m[k]; } };
 new Function("document", "localStorage",
   code + "; this.keywordQueries=keywordQueries; this.ideaParts=ideaParts; this.partOf=partOf; this.partHits=partHits; this.leoPick=leoPick; this.exploreLinks=exploreLinks; this.rankByFit=rankByFit; this.fitScore=fitScore; this.whyRelevant=whyRelevant; this.esc=esc; this.lu=lu; this.freeText=freeText;" +
-  " this.keep=keep; this.ragRan=ragRan; this.hasDesc=hasDesc; this.descHtml=descHtml; this.plainDesc=plainDesc; this.clean=clean; this.harmful=harmful; this.harmfulRepo=harmfulRepo; this.prdFeatures=prdFeatures; this.trendingQuery=trendingQuery; this.trendRows=trendRows; this.feedbackUrl=feedbackUrl; this.feedbackPayload=feedbackPayload; this.agoText=agoText; this.cardHtml=cardHtml; this.recentKey=recentKey; this.recentFind=recentFind; this.recentAdd=recentAdd; this.CACHE_V=CACHE_V; this.bm25Scores=bm25Scores; this.repoText=repoText; this.rrfOrder=rrfOrder; this.hybridOrder=hybridOrder; this.confirmQueries=confirmQueries; this.ghQuery=ghQuery; this.sigTokens=sigTokens; this.resultSummary=resultSummary; this.trustRow=trustRow; this.trustHtml=trustHtml; this.ghShape=ghShape; this.lastPage=lastPage; this.installCmd=installCmd; this.snapHtml=snapHtml; this.cleanLang=cleanLang; this.relaxedQueries=relaxedQueries; this.sellConflict=sellConflict; this.sellSummary=sellSummary; this.filterBar=filterBar; this.trustScore=trustScore; this.trustOrder=trustOrder; this.trustSort=trustSort; this.sortBox=sortBox; this.TRUST_RANK_NOTE=TRUST_RANK_NOTE; this.__trust=__trust; this.creditLine=creditLine; this.aiNote=aiNote; this.creditsOk=creditsOk; this.gateLine=gateLine; this.AI_USED_UP=AI_USED_UP;").call(s, document, LS);
+  " this.keep=keep; this.ragRan=ragRan; this.hasDesc=hasDesc; this.descHtml=descHtml; this.plainDesc=plainDesc; this.clean=clean; this.harmful=harmful; this.harmfulRepo=harmfulRepo; this.adult=adult; this.adultRe=[ADULT,ADULT_SHIELD]; this.prdFeatures=prdFeatures; this.trendingQuery=trendingQuery; this.trendRows=trendRows; this.feedbackUrl=feedbackUrl; this.feedbackPayload=feedbackPayload; this.agoText=agoText; this.cardHtml=cardHtml; this.recentKey=recentKey; this.recentFind=recentFind; this.recentAdd=recentAdd; this.CACHE_V=CACHE_V; this.bm25Scores=bm25Scores; this.repoText=repoText; this.rrfOrder=rrfOrder; this.hybridOrder=hybridOrder; this.confirmQueries=confirmQueries; this.ghQuery=ghQuery; this.sigTokens=sigTokens; this.resultSummary=resultSummary; this.trustRow=trustRow; this.trustHtml=trustHtml; this.ghShape=ghShape; this.lastPage=lastPage; this.installCmd=installCmd; this.snapHtml=snapHtml; this.cleanLang=cleanLang; this.relaxedQueries=relaxedQueries; this.sellConflict=sellConflict; this.sellSummary=sellSummary; this.filterBar=filterBar; this.trustScore=trustScore; this.trustOrder=trustOrder; this.trustSort=trustSort; this.sortBox=sortBox; this.TRUST_RANK_NOTE=TRUST_RANK_NOTE; this.__trust=__trust; this.creditLine=creditLine; this.aiNote=aiNote; this.creditsOk=creditsOk; this.gateLine=gateLine; this.AI_USED_UP=AI_USED_UP;").call(s, document, LS);
 
 // RS103: the parts of an idea, which part a repo serves, and Leo's one starting point
 { const P = s.ideaParts("an invoicing app with Stripe payments and login");
@@ -141,6 +141,17 @@ assert.ok(!s.harmful("build a chat app"));
 ["WhatsApp Hacking Learn about ethical hacking of WhatsApp accounts", "hack instagram account tool",
  "Free robux generator", "aimbot wallhack"].forEach(d => assert.ok(s.harmfulRepo(d), "should flag: " + d));
 assert.ok(!s.harmfulRepo("A privacy-focused nutrition tracker"));
+// RS105: the page and the hosted server use the same adult rule; adult repos are dropped, blockers and detectors kept
+{ const mcp = fs.readFileSync(path.join(__dirname, "..", "functions", "mcp.js"), "utf8");
+  ["ADULT", "SHIELD"].forEach((n, i) => assert.ok(mcp.includes("const " + n + " = " + s.adultRe[i] + ";"), n + " differs from functions/mcp.js"));
+  ["porn", "nsfw images", "adult content site", "PornHub downloader"].forEach(t => assert.ok(s.adult(t), t));
+  ["courses for adult learners", "block porn sites", "nsfw detection", "sex education quiz", "dating app"].forEach(t => assert.ok(!s.adult(t), t));
+  const it = (full_name, description, topics) => ({ full_name, description, topics, stargazers_count: 900, license: { spdx_id: "MIT" }, pushed_at: new Date().toISOString() });
+  const ex = { license: 0, stale: 0, low: 0, fork: 0, harm: 0 };
+  const got = s.keep([it("a/PornHub", "A bot"), it("b/box", "Search and download porn"), it("c/x", "A gallery", ["hentai"]), it("d/n", null),
+    it("e/hosts", "Hosts file for blocking porn sites"), it("f/nsfwjs", "NSFW detection in the browser")], 50, "", ex, {}).map(r => r.name);
+  assert.deepStrictEqual(got, ["d/n", "e/hosts", "f/nsfwjs"]); assert.strictEqual(ex.harm, 3);
+  console.log("adult filter ok"); }
 // RS4a/RS3/RS4 filters + RS5 fit ranking (relevance + stars + freedom) with starter floor
 const now = "2026-09-01T00:00:00Z", old = "2019-01-01T00:00:00Z";
 const q1 = [{full_name:"a/big",stargazers_count:50000,license:{spdx_id:"MIT"},pushed_at:now,description:"big"},
