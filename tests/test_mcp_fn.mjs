@@ -88,6 +88,12 @@ const item = (full_name, spdx_id, stars, description = "Invoicing for small team
   calls = 0; const go = async (u) => { calls++; return String(u).match(/\/repos\/[^/]+\/[^/]+$/) ? J({ full_name: String(u).split("/repos/")[1], language: "Go", license: { spdx_id: "MIT" }, pushed_at: "2026-12-01T00:00:00Z" }) : String(u).includes("/versions/") ? J({}) : J({ versions: [{ isDefault: true, versionKey: { version: "v1.0.0" } }] }); };
   await call(tool("check_repos", { repos: ["a/a", "b/b", "c/c"] }), { fetchImpl: go }); assert.ok(calls <= 50, "calls: " + calls); }
 
+// a licence GitHub cannot name, or one that is not open source, is never reported as missing
+{ const lic = { "a/none": null, "a/other": { spdx_id: "NOASSERTION" }, "a/nc": { spdx_id: "CC-BY-NC-4.0" } };
+  const net = async (u) => { const m = String(u).match(/github\.com\/repos\/([^/]+\/[^/]+)$/); return m ? J({ full_name: m[1], language: "", license: lic[m[1]], pushed_at: "2026-12-01T00:00:00Z" }) : J({}, 404); };
+  const r = (await call(tool("check_repos", { repos: Object.keys(lic) }), { fetchImpl: net })).json.result; assert.deepEqual(r.structuredContent.repos.map((x) => x.licence), ["none found", "unclear", "CC-BY-NC-4.0"]);
+  assert.match(r.content[0].text, /Licence: unclear\. There is a licence file/); assert.match(r.content[0].text, /CC-BY-NC-4\.0\. Not on our list/); }
+
 // a burst from one address is slowed down, listing tools is not
 { resetMcpRate(); let last; for (let i = 0; i < 121; i++) last = await call(tool("check_repos", {}), { headers: { "CF-Connecting-IP": "1.2.3.4" } });
   assert.equal(last.status, 429); assert.ok(+last.res.headers.get("Retry-After") > 0); assert.equal((await call(rpc("tools/list"), { headers: { "CF-Connecting-IP": "1.2.3.4" } })).status, 200); resetMcpRate(); }
