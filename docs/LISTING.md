@@ -13,7 +13,7 @@ read everything in it. Measured on this branch:
 |---|---|---|
 | Repository under 50 MiB as GitHub archives it, under 256 MiB unpacked, under 10,000 entries | about 20 MB archived, 163 tracked files | Passes |
 | Plugin to 512 files or fewer | 163 | Passes |
-| Every non-image, non-font file under 256 KiB | 15 video/audio files over it: `video/explainer/assets/...` (`.mp4`, `.webm`), `web/tour.mp4` (2.2 MB), `web/leo-peek.webm` | **Held for a reviewer** |
+| Every non-image, non-font file under 256 KiB | 15 video/audio files over it: `video/explainer/assets/...` (`.mp4`, `.webm`), none in `web/` since RS103 | **Held for a reviewer** |
 | Only text, PNG/JPEG/GIF/WebP and fonts | `.mp4`, `.webm` and `.mp3` under `video/` and `web/` | **Held for a reviewer** |
 | No credential from the user's machine sent to a server | `scripts/scout.py` sends `GITHUB_TOKEN` (if set) to GitHub; `REPLORE_KEY` (if set) goes to Replore's own function | **Held for a reviewer** (explain in the review notes; both are optional, documented in README and PRIVACY) |
 | Hook command: no variable but `${CLAUDE_PLUGIN_ROOT}`, no inline program | exec form since RS25 (2026-10-23) | Passes |
@@ -24,9 +24,7 @@ read everything in it. Measured on this branch:
 **Recommendation (owner's call): move `video/` to its own repository** (for example `chittychat-studio/replore-video`)
 before submitting. It is the explainer's HyperFrames source (RS64), about 40 MB on disk with the untracked renders, and
 nobody who installs the plugin needs it. Moving it removes most of the "held" findings and makes every install smaller.
-`web/tour.mp4` and `web/leo-peek.webm` would still be held: they are the web page's Tour video and Leo's peek clip and
-must stay in `web/` for Cloudflare Pages. A reviewer hold is not a rejection, so you can also submit with them in place
-and say in the notes that they are site media the plugin never runs.
+Since RS103 (2026-12-24) the web page ships no video, so nothing in `web/` would be held.
 
 **The alternative I did not take: a plugin subfolder** (for example `plugin/` holding `.claude-plugin/`, `skills/`,
 `hooks/` and a copy of `scripts/`). It would leave the media out of the plugin, but:

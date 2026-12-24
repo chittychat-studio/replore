@@ -331,10 +331,9 @@ document.addEventListener("click",function(e){ var b=e.target&&e.target.closest&
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,function(){});
 });
 function cleanLang(l){ return typeof l==="string" && /^[A-Za-z0-9+#. -]{1,30}$/.test(l) && l!=="constructor" ? l : ""; }
-function cardHtml(r,i,qtokens){
-  // RS67 compact card (owner pick 2026-10-23, after a job-board reference): an "Updated" pill and a bookmark (= Add to plan),
-  // the owner, the repo name in bold, a two-line description, tags, then stars and a dark Details button. Details opens a
-  // side panel with the rest of card A (RS63): why it fits, Open on GitHub, Diagram / Wiki / Code, and the trust check (RS53).
+function cardHtml(r,i,qtokens,lead){
+  // RS103: one row per repo. What you may do with it comes first (the licence verdict), then the facts, then two actions:
+  // Add, and Look inside (why it fits, Diagram / Wiki / Code and the trust check, RS53).
   var free=freeText(r.spdx), paid=lu(r.spdx), v=licenseVerdict(r.spdx);
   var okCom=v.c==="t-good"?1:0;   // one "free for commercial use" flag = the green verdict (permissive + weak copyleft)
   var parts=String(r.name).split("/"), owner=parts.length>1?parts[0]:"", repo=parts.length>1?parts.slice(1).join("/"):r.name;
@@ -343,30 +342,27 @@ function cardHtml(r,i,qtokens){
   var tool=function(l,name,hint){ var x=pick(l); return x?'<a class="rc-tool" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(x.title)+'">'+
     esc(name)+'<small>'+esc(hint)+'</small></a>':''; };
   var also=function(l,name){ var x=pick(l); return x?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(x.title)+'">'+esc(name)+'</a>':''; };
-  return '<article class="rcard rc2'+(i!=null&&i<3?' top'+(i+1):'')+'" data-com="'+okCom+'" data-starter="'+(r.starter?1:0)+'" data-lang="'+esc(lang)+
-      '" data-stars="'+(+r.stars||0)+'" data-pushed="'+esc(r.pushed||"")+'" data-i="'+(i==null?0:i)+'"'+(r.left?' data-left="1"':'')+'>'+
+  var why=whyRelevant(r,qtokens);
+  return '<article class="rcard rc2'+(lead?' lead':'')+'" data-com="'+okCom+'" data-starter="'+(r.starter?1:0)+'" data-lang="'+esc(lang)+
+      '" data-stars="'+(+r.stars||0)+'" data-pushed="'+esc(r.pushed||"")+'" data-i="'+(i==null?0:i)+'" data-part="'+(r.part==null?-1:+r.part)+'"'+(r.left?' data-left="1"':'')+'>'+
     '<div class="rc-in">'+
-      '<div class="rc-top"><div class="rc-who"><span class="avatar" aria-hidden="true" style="--h:'+ownerHue(owner||repo)+'">'+esc((owner||repo).charAt(0).toUpperCase())+'</span>'+
-        '<span class="owner">'+esc(owner)+'</span></div>'+   // RS71: the owner and the Updated pill share one row
-        '<span class="rc-date" title="'+esc(r.pushed?'Last code push '+r.pushed:'GitHub code activity unavailable')+'">'+(r.pushed?'Updated '+esc(agoText(r.pushed)||r.pushed):'Activity unknown')+'</span>'+
-        '<label class="pick rc-bm" title="Add to plan"><input type="checkbox" class="pick-cb" data-name="'+esc(r.name)+'" data-url="'+esc(r.url)+
-        '" data-desc="'+esc(r.desc||"")+'" data-spdx="'+esc(r.spdx||"")+'"><span class="pk-add">'+ico("bookmark")+'<span class="sr-only">Add '+esc(r.name)+' to plan</span></span>'+
-        '<span class="pk-in">'+ico("bookmarked")+'<span class="sr-only">In plan</span></span></label></div>'+
-      '<div class="rc-nmrow"><h3 class="name"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" title="'+esc(r.name)+'">'+esc(repo)+'</a></h3>'+
-        (r.pinned?'<span class="rc-pin">The repo you entered</span>':(i!=null?'<span class="rank">#'+(i+1)+'</span>':''))+'</div>'+   // RS27b
+      '<div class="rc-nmrow"><h3 class="name"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" title="Open '+esc(r.name)+' on GitHub">'+esc(repo)+'</a></h3>'+
+        '<span class="owner">by '+esc(owner)+'</span>'+(r.pinned?'<span class="rc-pin">The repo you entered</span>':'')+'</div>'+   // RS27b
       '<p class="desc">'+descHtml(r)+'</p>'+
-      '<div class="rc-tags"><span class="tag '+v.c+'" title="License: '+esc(r.spdx)+' · '+esc(paid)+' · Completely free? '+esc(free)+'">'+esc(v.t)+'</span>'+
+      '<div class="rc-tags"><span class="tag '+v.c+(v.i==="ban"?' t-ban':'')+'" title="License: '+esc(r.spdx)+' · '+esc(paid)+' · Completely free? '+esc(free)+'">'+ico(v.i)+esc(v.t)+'</span>'+
         (r.starter?'<span class="tag t-star" title="A ready-made template to start your project from">Starter</span>':'')+
-        (lang?'<span class="tag t-lang">'+esc(lang)+'</span>':'')+'</div>'+
-      (function(w){ return w?'<p class="rc-match">'+esc(r.whyText?'Listing context: ':'Keyword fit: ')+esc(w)+'</p>':''; })(whyRelevant(r,qtokens))+
+        '<span class="rc-stats"><span class="stars">'+kstars(r.stars)+' stars</span>'+(lang?'<span>'+esc(lang)+'</span>':'')+
+          '<span class="rc-lic">'+esc(lic)+'</span>'+
+          '<span class="rc-date" title="'+esc(r.pushed?'Last code push '+r.pushed:'GitHub code activity unavailable')+'">'+(r.pushed?'Updated '+esc(agoText(r.pushed)||r.pushed):'Activity unknown')+'</span></span></div>'+
+      (why&&!lead?'<p class="rc-match">'+esc(why)+'</p>':'')+
       (sellConflict(r.spdx)?'<p class="rc-conflict">'+esc(sellConflict(r.spdx))+'</p>':'')+   // RS83: shown only with "I'll sell it"
     '</div>'+
-    '<div class="rc-bot"><span class="rc-stats"><span class="stars">'+ico("star")+'<span class="cnt" data-v="'+(+r.stars||0)+'">'+kstars(r.stars)+'</span> stars</span>'+
-      '<span class="rc-lic">'+esc(lic)+'</span></span>'+
-      '<a class="rc-gh-direct" href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">View on GitHub</a>'+
-      '<button type="button" class="rc-det" aria-haspopup="dialog">Details</button></div>'+
+    '<div class="rc-bot"><label class="pick rc-bm"><input type="checkbox" class="pick-cb" data-name="'+esc(r.name)+'" data-url="'+esc(r.url)+
+        '" data-desc="'+esc(r.desc||"")+'" data-spdx="'+esc(r.spdx||"")+'"><span class="pk-add">'+ico("plus")+'Add<span class="sr-only"> '+esc(r.name)+' to your plan</span></span>'+
+        '<span class="pk-in">'+ico("check")+'Added<span class="sr-only">: '+esc(r.name)+' is in your plan</span></span></label>'+
+      '<button type="button" class="rc-det" aria-haspopup="dialog">Look inside<span class="sr-only"> '+esc(r.name)+'</span></button></div>'+
     '<div class="rc-more" hidden>'+
-      (function(w){ return w?'<div class="why">'+esc(w)+'</div>':''; })(whyRelevant(r,qtokens))+
+      (why?'<div class="why">'+esc(why)+'</div>':'')+
       '<a class="rc-gh" href="'+esc(r.url)+'" target="_blank" rel="noopener">Open on GitHub</a>'+
       (xs.length?'<div class="rc-look"><span class="rc-look-h">Look inside</span>'+
         '<nav class="rc-tools" aria-label="Look inside '+esc(r.name)+'">'+tool("Diagram","Diagram","see the structure")+tool("Wiki","Wiki","ask about it")+
@@ -374,10 +370,45 @@ function cardHtml(r,i,qtokens){
         '<p class="rc-also">Also: '+also("Digest","Digest for an AI chat")+' · '+also("Edit","Edit in the browser")+'</p></div>':'')+
       trustRow(r)+
     '</div>'+
-  '</article>';
-}
-// RS38: cards ease in when they scroll into view (not off-screen, where the animation would be missed)
-var __reduceMotion=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches);
+  '</article>'; }
+
+// RS103: the parts of an idea. "an invoicing app with Stripe payments and login" is three: invoicing, stripe payments, login.
+// Same split as keywordQueries. One part (or none) means the idea is not split.
+function ideaParts(text){
+  var P=String(text||"").toLowerCase().split(/\s+(?:and|with|plus|&)\s+/).map(function(n){ return kwWords(n).filter(function(w){ return !GENERIC.has(w); }); })
+    .filter(function(n){ return n.length; }).map(function(n){ return n.slice(0,3).join(" "); });
+  P=P.filter(function(p,i){ return P.indexOf(p)===i; }).slice(0,4);
+  return P.length>1?P:[]; }
+// the words of a part that a repo's own GitHub text holds; both sides go through lexTokens, so "payments" meets "payment"
+function partHits(r, part){ var words={}; lexTokens(repoText(r.name, r.desc, r.topics)).forEach(function(w){ words[w]=1; });
+  return part.split(" ").filter(function(w){ return lexTokens(w).some(function(t){ return words[t]; }); }); }
+// which part a repo serves: the first part with a word in the repo's own name, description or topics, else the search that found it
+function partOf(r, parts, queries){
+  for(var i=0;i<parts.length;i++) if(partHits(r,parts[i]).length) return i;
+  var q=(queries||[])[r.q], k=q==null?-1:parts.indexOf(q); return k; }
+// Leo packs one starting point, never a full bag: three repos of the same kind make a confused plan. It must serve the main
+// part of the idea, be free for commercial use, hold real code and have passed the relevance check. No such repo, no pick.
+function leoPick(top, parts){
+  var main=(top||[]).filter(function(r){ return !r.left && !r.pinned && (!parts.length || r.part===0); });
+  var ok=main.filter(function(r){ return licenseVerdict(r.spdx).c==="t-good" && cleanLang(r.lang) && !/(^|[\/_-])awesome([_-]|$)/i.test(r.name) && (r.topics||[]).indexOf("awesome-list")<0; });
+  if(!ok.length) return null;
+  var p=ok[0], skipped=main.filter(function(r){ return licenseVerdict(r.spdx).c!=="t-good" && r.stars>p.stars; })
+    .sort(function(a,b){ return b.stars-a.stars; })[0]||null;
+  return {row:p, skipped:skipped}; }
+function leadHtml(L, i, parts, qtokens){ var r=L.row, k=L.skipped;
+  return '<section class="res-lead" aria-labelledby="leadH"><div class="lead-leo" aria-hidden="true"><img src="leo/packing.webp" alt="" width="443" height="680" decoding="async"></div>'+
+    '<div class="lead-b"><h2 id="leadH">Leo would start here</h2>'+
+    '<p class="lead-why">The best match'+(parts.length?' for “'+esc(parts[0])+'”':'')+' that you can build on and sell. It is already in your plan.'+
+      (k?'<span class="lead-cmp"> <b>'+esc(k.name)+'</b> has more stars, but its licence says: '+esc(licenseVerdict(k.spdx).t.toLowerCase())+'.</span>':'')+'</p>'+
+    cardHtml(r,i,qtokens,true)+coverHtml(r,parts)+'</div></section>'; }
+// what the pick's own GitHub text does and does not mention, so nobody assumes one repo covers the whole idea
+function coverHtml(r, parts){ if(parts.length<2) return "";
+  var has=[], not=[]; parts.slice(1).forEach(function(p){ var m=partHits(r,p); if(m.length) has.push(m.join(" ")); else not.push(p); });
+  var list=function(a){ return a.map(function(x){ return "<b>"+esc(x)+"</b>"; }).join(" and "); };
+  return '<p class="lead-cover">'+(has.length?'Its description also mentions '+list(has)+'. ':'')+
+    (not.length?'It does not mention '+list(not)+', so look for that below.':'Check inside that it does what you need.')+'</p>'; }
+
+var __reduceMotion=reducedMotion();
 var __rvIO=("IntersectionObserver" in window)?new IntersectionObserver(function(es){ es.forEach(function(e){
   if(!e.isIntersecting) return; var c=e.target; __rvIO.unobserve(c);
   c.classList.remove("rv-wait","reveal"); void c.offsetWidth; c.classList.add("reveal"); }); },{rootMargin:"0px 0px -30px 0px"}):null;
@@ -387,56 +418,21 @@ function queueReveal(c){ if(!__rvIO||__reduceMotion){ return; } c.classList.add(
 function showErr(out, html){ out.innerHTML='<div class="panel">'+html+'</div>'; syncClearQ();
   var p=out.querySelector(".panel"); if(p&&p.scrollIntoView&&!inView(p)) try{ p.scrollIntoView({behavior:"smooth",block:"center"}); }catch(_){ p.scrollIntoView(); } }
 function inView(el){ var r=el.getBoundingClientRect(); return r.top<(window.innerHeight||800) && r.bottom>0; }
-// RS47 odometer: one column of 0-9,0-9 per digit; it rolls a full turn and stops on the digit. Screen readers read
-// the plain number (aria-label); when the roll ends, the plain text comes back so saved results stay simple.
-// RS91: all motion uses the browser's own Web Animations API (no animation library). canAnimate() guards every use,
-// so the page works fully where it is missing; easings match the ones GSAP used (power2/power3/expo out).
-var EASE_P2O="cubic-bezier(.25,.46,.45,.94)", EASE_P2IO="cubic-bezier(.455,.03,.515,.955)", EASE_P3O="cubic-bezier(.215,.61,.355,1)", EASE_EXPO="cubic-bezier(.19,1,.22,1)";
+var EASE_OUT="cubic-bezier(.22,1,.36,1)";
+function reducedMotion(){ return !!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches); }
 function canAnimate(){ return !!(document.documentElement && document.documentElement.animate); }
 // a staggered "from" entrance: each element starts at `from` and settles to its own styles; fill:backwards holds the
 // start state during the delay, and nothing is left behind afterwards
 function enterFrom(els, from, o){ [].forEach.call(els||[], function(el,i){
   var to={}; for(var k in from) to[k]= k==="opacity"?1 : k==="filter"?"blur(0px)" : k==="translate"?"0px 0px" : "none";
   el.animate([from,to],{duration:o.duration*1000, easing:o.easing, delay:((o.delay||0)+i*(o.stagger||0))*1000, fill:"backwards"}); }); }
-function odometer(el, text, G, delay){
-  if(!G || !/\d/.test(text||"")) return;
-  var h=""; for(var k=0;k<text.length;k++){ var ch=text.charAt(k);
-    if(/\d/.test(ch)){ var strip=""; for(var n=0;n<20;n++) strip+="<i>"+(n%10)+"</i>";
-      h+='<span class="odo-col" aria-hidden="true"><span class="odo-strip" data-d="'+ch+'">'+strip+'</span></span>'; }
-    else h+='<span aria-hidden="true">'+esc(ch)+'</span>'; }
-  el.setAttribute("aria-label", text); el.setAttribute("data-odo","1"); el.innerHTML=h;
-  var cols=el.querySelectorAll(".odo-strip"), left=cols.length;
-  for(var c=0;c<cols.length;c++){ var d=+cols[c].getAttribute("data-d");
-    var done=function(){ if(--left===0){ el.textContent=text; el.removeAttribute("data-odo"); } };
-    cols[c].animate([{transform:"translateY(0%)"},{transform:"translateY("+(-(10+d)*5)+"%)"}],
-      {duration:(1.1+c*.12)*1000, easing:EASE_P3O, delay:delay*1000, fill:"forwards"}).finished.then(done,done); }
-}
 function animateCards(container){
-  var G=canAnimate(), reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
-  attachTilt(container, reduce);
   var all=[].slice.call(container.querySelectorAll(".rcard")), now;
   all.forEach(function(c){ c.classList.remove("rv-wait"); });   // saved results may carry the class; never leave a card invisible
-  if(!G||reduce) return;
+  if(!canAnimate()||reducedMotion()) return;
   now=all.filter(inView);
-  now.forEach(function(c){ c.style.transformOrigin="50% 100%"; });
-  enterFrom(now,{opacity:0,transform:"translateY(18px) rotateX(-8deg)"},{duration:.5,stagger:.04,easing:EASE_P3O});
+  enterFrom(now,{opacity:0,transform:"translateY(14px)"},{duration:.38,stagger:.04,easing:EASE_OUT});
   all.forEach(function(c){ if(now.indexOf(c)<0) queueReveal(c); });   // the rest ease in as they scroll into view
-  // RS47: star counts roll in like an odometer (each digit spins a full turn and lands)
-  container.querySelectorAll(".cnt").forEach(function(elc,i){ odometer(elc, elc.textContent, G, .1+Math.min(i,12)*.04); });
-}
-// pointer-reactive 3D tilt + glare (no library; skipped on touch / reduced motion)
-function attachTilt(container, reduce){
-  var hover=window.matchMedia&&matchMedia("(hover: hover)").matches;
-  if(reduce || !hover) return;
-  container.querySelectorAll(".rcard").forEach(function(card){
-    card.addEventListener("mousemove",function(e){
-      var b=card.getBoundingClientRect(), px=(e.clientX-b.left)/b.width, py=(e.clientY-b.top)/b.height;
-      card.style.transform="perspective(900px) rotateX("+((0.5-py)*10).toFixed(2)+"deg) rotateY("+((px-0.5)*12).toFixed(2)+"deg) translateY(-4px)";   // RS47: deeper tilt
-      card.style.setProperty("--mx",(px*100).toFixed(1)+"%");
-      card.style.setProperty("--my",(py*100).toFixed(1)+"%");
-    });
-    card.addEventListener("mouseleave",function(){ card.style.transform=""; });
-  });
 }
 
 // RS67: Details opens a side panel. The card's hidden extras (.rc-more) move into it while it is open and move back on
@@ -453,16 +449,16 @@ function closeDrawer(now){ var d=document.getElementById("rcDrawer"), sc=documen
   d.classList.add("closing"); if(sc) sc.classList.add("closing"); __drwT=setTimeout(finish,230); }   // RS69: slides out, then hides
 function openDrawer(card, from){ var d=document.getElementById("rcDrawer"); if(!d||!card) return; closeDrawer(true);
   var more=card.querySelector(".rc-more"), body=d.querySelector(".rcd-body"), head=d.querySelector(".rcd-head"), cb=card.querySelector(".pick-cb");
-  var name=card.querySelector(".name"), who=card.querySelector(".rc-who"), desc=card.querySelector(".desc"), tags=card.querySelector(".rc-tags"), stats=card.querySelector(".rc-stats");
+  var name=card.querySelector(".name"), who=card.querySelector(".owner"), desc=card.querySelector(".desc"), tags=card.querySelector(".rc-tags");
   head.innerHTML=(who?who.outerHTML:"")+(name?'<h2 class="name" id="rcdName">'+name.innerHTML+'</h2>':'');
-  d.querySelector(".rcd-info").innerHTML=(desc?'<p class="desc">'+desc.innerHTML+'</p>':'')+(tags?tags.outerHTML:'')+(stats?stats.outerHTML:'');
+  d.querySelector(".rcd-info").innerHTML=(desc?'<p class="desc">'+desc.innerHTML+'</p>':'')+(tags?tags.outerHTML:'');
   body.innerHTML=""; if(more){ body.appendChild(more); more.hidden=false; }
   __drw={card:card, from:from}; syncDrawerPick();
   d.hidden=false; var sc=document.getElementById("rcScrim"); if(sc) sc.hidden=false; document.body.classList.add("drawer-open");
   var x=d.querySelector(".rcd-x"); if(x&&x.focus) x.focus(); }
 function syncDrawerPick(){ var b=document.querySelector("#rcDrawer .rcd-pick"), cb=__drw&&__drw.card.querySelector(".pick-cb"); if(!b||!cb) return;
   b.classList.toggle("on",cb.checked); b.setAttribute("aria-pressed",String(cb.checked));
-  b.innerHTML=ico(cb.checked?"bookmarked":"bookmark")+(cb.checked?"In your plan":"Add to plan"); }
+  b.innerHTML=ico(cb.checked?"check":"plus")+(cb.checked?"In your plan":"Add to plan"); }
 (function(){ var d=document.getElementById("rcDrawer"); if(!d||!d.addEventListener) return;
   d.addEventListener("click",function(e){ var t=e.target;
     if(t.closest&&t.closest(".rcd-x")){ closeDrawer(); return; }
@@ -475,7 +471,7 @@ var PLUGIN_CTA='<p class="cta-inline">MORE_LINENeed every match? <button type="b
 
 // RS67: the result filters sit in a panel on the left (owner reference). They only narrow the cards already fetched
 // (RS29: no new API calls). Licence and Starters are on/off switches that combine (RS29d); languages come from the results.
-function rfReset(){ window.__rf={com:false, starter:false, langs:Object.create(null), stars:0, upd:0}; }
+function rfReset(){ window.__rf={part:-1, com:false, starter:false, langs:Object.create(null), stars:0, upd:0}; }
 function resFlags(){ if(!window.__rf) rfReset(); return window.__rf; }
 var RF_STARS=[[0,"Any"],[1000,"1k+"],[10000,"10k+"]], RF_UPD=[[0,"Any"],[365,"Year"],[31,"Month"]];
 function filterBar(top){ top=top||[];
@@ -487,7 +483,7 @@ function filterBar(top){ top=top||[];
     '<span>'+esc(label)+'</span><small>'+n+'</small></label>'; };
   var seg=function(f,list,label){ return '<div class="rr-seg" role="group" aria-label="'+label+'">'+list.map(function(o){
     return '<button type="button" class="rr-sb" data-f="'+f+'" data-v="'+o[0]+'" aria-pressed="false">'+o[1]+'</button>'; }).join("")+'</div>'; };
-  return '<aside class="res-filter res-rail" aria-label="Filter results">'+
+  return '<div class="res-filter res-rail" role="group" aria-label="Filter results">'+
     '<div class="rr-h"><b>Filters</b><button type="button" class="rr-toggle" aria-expanded="false">Filters</button>'+
       '<button type="button" class="link-btn rf-clear">Clear all</button></div>'+
     '<div class="rr-body">'+
@@ -498,7 +494,7 @@ function filterBar(top){ top=top||[];
       '<div class="rr-g"><b>Updated</b>'+seg("upd",RF_UPD,"Last updated")+'</div>'+
       '<div class="rr-g"><b>Your project</b><label class="rr-opt"><input type="checkbox" class="rf-sell"'+(window.__selling?' checked':'')+'>'+   // RS83
         '<span>I&#39;ll sell it (closed source)</span><small>'+nSell+'</small></label></div>'+
-    '</div></aside>'; }
+    '</div></div>'; }
 function sortBox(){ return '<label class="res-sort"><span class="sr-only">Sort by</span><select id="resSort">'+
   '<option value="fit">Best fit</option><option value="stars">Most stars</option><option value="new">Recently updated</option>'+
   '<option value="trust">Trust (top 5)</option></select></label>'; }   // RS82: opt-in, never the default
@@ -573,24 +569,33 @@ function howSearched(queries, ex){ ex=ex||{};
   if(n("harm")) why.push(n("harm")+" that looked unsafe");
   return (phr.length?"Leo searched GitHub for "+phr.map(function(q){ return "“"+esc(q)+"”"; }).join(", ")+". ":"")+
     (why.length?"Left out: "+why.join(", ")+".":"Nothing was left out."); }
-function render(top, queries, excluded, totalMatches, qtokens, heading, note, gate){
+function skeletonHtml(){ var row='<div class="sk-row"><i></i><i></i><i></i></div>'; return '<div class="res-skel" aria-hidden="true"><div class="sk-lead"></div>'+row+row+row+'</div>'; }
+function render(top, queries, excluded, totalMatches, qtokens, heading, note, gate, parts){
   if(!top.length){ return '<div class="panel"><p class="err">No repository matched.</p>'+
     '<p class="mut">Searches: '+esc(queries.join("; "))+'. Try fewer or broader words, or lower the minimum stars.</p></div>'; }
+  parts=parts||[];
   var more=(totalMatches||top.length)-top.length;   // >0 only if we hit the render cap (rare)
-  var n=top.length;
-  var h='<div class="res-head"><h2>'+(heading?esc(heading):'Top matches')+'</h2>'+
-      '<span class="res-count mut">'+n+' result'+(n===1?'':'s')+'</span>'+
-      '<span class="res-tools">'+sortBox()+'<button type="button" class="rsel" id="resSelAll" title="Tick every repo shown, for a build plan (RS28a)">Select all shown</button></span></div>'+
+  var n=top.length, L=heading?null:leoPick(top,parts), li=L?top.indexOf(L.row):-1;   // similar-repo and trending lists get no pick
+  var cnt=function(k){ return top.filter(function(r,i){ return i!==li && r.part===k; }).length; };
+  var tabs=parts.length?'<div class="part-tabs" role="group" aria-label="Parts of your idea"><button type="button" class="part-tab on" data-part="-1" aria-pressed="true">Everything</button>'+
+    parts.map(function(p,k){ var c=cnt(k); return c?'<button type="button" class="part-tab" data-part="'+k+'" aria-pressed="false">'+esc(p)+' <small>'+c+'</small></button>':''; }).join("")+'</div>':'';
+  var h=(L?leadHtml(L,li,parts,qtokens):'')+
+    '<div class="res-head"><h2>'+(heading?esc(heading):L?(parts.length?'Now the other parts of your app':'Other good matches'):'Top matches')+'</h2>'+
+      '<span class="res-count mut">'+(L?(n-1)+' more, best fit first':n+' result'+(n===1?'':'s'))+'</span>'+
+      '<span class="res-tools">'+sortBox()+'</span></div>'+
+    (!L&&!heading?'<p class="res-note mut">None of the closest matches is free for commercial use, so Leo has not packed one for you. Read each licence line before you pick.</p>':'')+
     (note?'<p class="res-note mut">'+note+'</p>':'')+  /* note is pre-built HTML: repo name already escaped, rest is our own markup */
     (gateLine(gate)?'<p class="res-note mut ai-credits" aria-live="polite">'+esc(gateLine(gate))+'</p>':'')+   /* RS96: credits left, or why AI ranking is off */
     '<p id="resTrustNote" class="res-note mut" aria-live="polite" hidden></p>'+   /* RS82: says when the Trust sort re-ordered the top 5 */
-    '<div class="res-body">'+filterBar(top)+'<div class="res-main">'+   // RS67: filter panel on the left, cards on the right
+    tabs+
+    '<div class="res-body">'+filterBar(top)+'<div class="res-main">'+   // RS67: filter panel on the left, the list on the right
     '<div class="grid">'+top.map(function(r,i){   // RS34: AI-dropped repos follow the kept ones under a quiet divider, shown automatically
+      if(i===li) return '';
       return (r.left && !(i && top[i-1].left) ? '<p class="left-div" hidden>Less likely to fit</p>' : '')+cardHtml(r,i,qtokens);}).join("")+'</div>'+
     '<div id="resEmpty" class="res-empty" hidden>No results match these filters. <button type="button" class="link-btn" id="resClear">Clear filters</button></div>'+
     '<div id="resMore" class="res-more-hint" aria-live="polite" hidden></div>'+   /* scroll sentinel: auto-reveals more (RS29) */
     '</div></div>'+
-    '<details class="excl"><summary>How we searched</summary>'+howSearched(queries,excluded)+'</details>';
+    '<details class="excl"><summary>How we searched</summary><p>'+howSearched(queries,excluded)+' <button type="button" class="link-btn" data-open="aboutModal">How ranking works</button></p></details>';
   if(more>0) h+=PLUGIN_CTA.replace("MORE_LINE",
     more+" more passed the filters. ");
   else h+=PLUGIN_CTA.replace("MORE_LINE","");
@@ -599,10 +604,11 @@ function render(top, queries, excluded, totalMatches, qtokens, heading, note, ga
 // show/hide result cards by the active filter + reveal-limit (client-side only, no API calls)
 function applyResultFilter(){
   var out=document.getElementById("out"); if(!out || !out.querySelector(".res-filter")) return;  // only the top-matches view
-  var cards=out.querySelectorAll(".rcard"), fl=resFlags(), limit=window.__resLimit||10, shown=0, matched=0;
+  var cards=out.querySelectorAll(".grid .rcard"), fl=resFlags(), limit=window.__resLimit||10, shown=0, matched=0;
   var langOn=Object.keys(fl.langs).filter(function(k){ return fl.langs[k]; }), now=Date.now();
   for(var i=0;i<cards.length;i++){ var c=cards[i];
-    var ok = (!fl.com || c.getAttribute("data-com")==="1")
+    var ok = (fl.part<0 || +c.getAttribute("data-part")===fl.part)
+      && (!fl.com || c.getAttribute("data-com")==="1")
       && (!fl.starter || c.getAttribute("data-starter")==="1")   // RS29d: switches combine; RS34: left-out repos reveal last
       && (!langOn.length || fl.langs[c.getAttribute("data-lang")||""]===true)   // RS67: any ticked language
       && ((+c.getAttribute("data-stars")||0) >= fl.stars)
@@ -617,18 +623,11 @@ function applyResultFilter(){
   if(more){ if(matched>shown){ more.hidden=false; more.textContent="Showing "+shown+" of "+matched+" · scroll for more"; } else more.hidden=true; }
   var cbs=out.querySelectorAll(".rf-cb");   // RS67: the panel shows the current filters
   for(var j=0;j<cbs.length;j++){ var f=cbs[j].getAttribute("data-f"); cbs[j].checked = f==="lang" ? fl.langs[cbs[j].getAttribute("data-v")]===true : !!fl[f]; }
+  [].forEach.call(out.querySelectorAll(".part-tab"),function(b){ var on=+b.getAttribute("data-part")===fl.part; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); });
   var sbs=out.querySelectorAll(".rr-sb");
   for(var m=0;m<sbs.length;m++){ var on=(+sbs[m].getAttribute("data-v"))===fl[sbs[m].getAttribute("data-f")];
     sbs[m].classList.toggle("on",on); sbs[m].setAttribute("aria-pressed",String(on)); }
-  syncSelAll();
 }
-// "Select all shown" (RS28a): acts only on visible cards: respects the active filter and scroll-reveal
-function shownPickBoxes(){ var out=document.getElementById("out"); if(!out) return [];
-  return Array.prototype.filter.call(out.querySelectorAll(".rcard"),function(c){ return c.style.display!=="none"; })
-    .map(function(c){ return c.querySelector(".pick-cb"); }).filter(Boolean); }
-function syncSelAll(){ var b=document.getElementById("resSelAll"); if(!b) return;
-  var bx=shownPickBoxes(), all=bx.length>0 && bx.every(function(x){ return x.checked; });
-  b.textContent = all ? "Deselect shown" : "Select all shown ("+bx.length+")"; b.classList.toggle("on",all); b.hidden=!bx.length; }
 // infinite scroll: no button: when the sentinel nears the viewport, reveal 10 more (cards are already fetched; no API call)
 function checkMore(){ requestAnimationFrame(function(){ var s=document.querySelector("#out #resMore");
   if(s && !s.hidden && s.getBoundingClientRect().top < window.innerHeight+400) revealMore(); }); }
@@ -649,7 +648,9 @@ function watchMore(){ var s=document.querySelector("#out #resMore"); if(!s) retu
   window.__moreObs.observe(s); }
 function initResultFilter(){ rfReset(); window.__resLimit=10; var so=document.getElementById("resSort"); if(so) so.value="fit";
   var ro=document.getElementById("out"); if(ro&&ro.classList) ro.classList.toggle("selling",!!window.__selling);   // RS83: the switch outlives a search
-  applyResultFilter(); watchMore(); checkMore(); }
+  applyResultFilter(); watchMore(); checkMore(); packLead(); }
+// RS103: Leo's pick starts in the plan. Removing it is one tap, and it stays out until the next search.
+function packLead(){ var cb=document.querySelector("#out .res-lead .pick-cb"); if(cb&&!cb.checked){ cb.checked=true; cb.dispatchEvent(new Event("change",{bubbles:true})); } }
 // RS34: ask the same-origin function which repos don't fit; "off" when not set up, {fail} on any failure (fail open, silent)
 // RS42: RAG wording appears only when the server says a RAG part is switched on (never claimed while it is off)
 function ragRan(d){ return !!(d && d!=="off" && !d.fail && d.rag && (d.rag.meaning||d.rag.index)); }
@@ -755,50 +756,24 @@ async function relevanceGate(query, repos){
   }catch(e){ return {fail:true,error:e&&e.name==="AbortError"?"page_timeout":"network"}; } finally{ if(timer) clearTimeout(timer); if(window.__gateCtl===ctl) window.__gateCtl=null; } }
 
 // RS21: ready-made prompts the user can click to fill the box.
-var HOME_EXAMPLES=[
-  {label:"AI SaaS", text:"Build an AI SaaS with auth, payments and a dashboard", platform:"web", starters:"yes"},
-  {label:"Admin dashboard", text:"Find a React admin dashboard starter", platform:"web", starters:"yes"},
-  {label:"RAG chatbot", text:"Open-source RAG chatbot with citations", platform:"", starters:"no"},
-  {label:"Self-hosted analytics", text:"Self-hosted analytics for a SaaS", platform:"web", starters:"no"},
-  {label:"FastAPI backend", text:"Python FastAPI backend with authentication", platform:"", starters:"yes"},
-];
 var EXAMPLES=[
-  {label:"Portfolio website with animations", text:"a portfolio website with smooth scroll animations", platform:"web", starters:"yes"},
-  {label:"SaaS landing page (Next.js)", text:"landing page for my SaaS in Next.js, I'll sell it", platform:"web", starters:"yes"},
-  {label:"First iPhone app", text:"my first iPhone app, a habit tracker", platform:"ios", starters:"yes"},
-  {label:"Diet / calorie app", text:"a diet and calorie tracking app", platform:"", starters:"no"},
-  {label:"Chatbot over my PDFs", text:"a chatbot that answers questions from my PDFs, Python", platform:"", starters:"no"},
-  {label:"Dashboard from a spreadsheet", text:"dashboard to show my sales spreadsheet as charts", platform:"web", starters:"no"},
-  {label:"2D browser game", text:"a simple 2D browser game engine for beginners", platform:"web", starters:"yes"},
-  {label:"Offline maps for a trip planner", text:"offline maps for my trip planner app", platform:"", starters:"no"},
-  {label:"Learn security safely", text:"learn web security by hacking a practice app", platform:"", starters:"no"},
-  {label:"PowerPoint from notes", text:"generate PowerPoint decks from my notes", platform:"", starters:"no"}
+  {label:"Invoicing app with Stripe", text:"an invoicing app with Stripe payments and login", platform:"web", starters:"yes"},
+  {label:"Chatbot for my PDFs", text:"a chatbot that answers questions from my PDFs", platform:"", starters:"no"},
+  {label:"React admin dashboard", text:"a React admin dashboard starter", platform:"web", starters:"yes"}
 ];
-// Examples fill the input only. The visitor explicitly submits any search or AI check.
+// RS103: tapping an example is the search. One tap, not two.
+function setQuery(t){ var q=document.getElementById("q"); q.value=t; q.dispatchEvent(new Event("input",{bubbles:true})); if(window.__growQ) window.__growQ(); }
 function pickExample(ex){
   if(window.__busy) return;   // RS41: don't change the box under a search that's still running
-  document.getElementById("q").value=ex.text;
   document.getElementById("platform").value=ex.platform;
   document.getElementById("starters").value=ex.starters;
-  if(window.__growQ) window.__growQ();
-  var q=document.getElementById("q");
-  q.dispatchEvent(new Event("input",{bubbles:true}));
-  q.focus();
+  setQuery(ex.text); run();
 }
-function buildExamples(box){
-  if(!box || box.dataset.built) return; box.dataset.built="1";
-  EXAMPLES.forEach(function(ex,i){ var b=document.createElement("button"); b.type="button"; b.className="chip";
-    b.textContent=ex.label; b.style.animationDelay=(i*35)+"ms";
-    b.addEventListener("click",function(){ pickExample(ex); });
-    box.appendChild(b); });
-}
-// Homepage examples require an explicit search. Legacy cached examples remain unchanged.
-var PILL_IDX=[0,1,2];
 function buildQuickpicks(box){
   if(!box || box.dataset.built) return; box.dataset.built="1";
-  HOME_EXAMPLES.forEach(function(ex,i){ if(PILL_IDX.indexOf(i)<0) return;
+  EXAMPLES.forEach(function(ex){
     var b=document.createElement("button"); b.type="button"; b.className="chip";
-    b.textContent=ex.label; b.style.animationDelay=(i*30)+"ms";
+    b.textContent=ex.label;
     b.addEventListener("click",function(){ pickExample(ex); });
     box.appendChild(b); });
 }
@@ -949,6 +924,8 @@ function setGoBusy(on){ var go=document.getElementById("go"); if(!go) return;
     go.innerHTML='<span class="spin" aria-hidden="true"></span><span class="go-lbl">Searching…</span>'; go.disabled=true; }
   else { if(go.dataset.label){ go.innerHTML=go.dataset.label; go.removeAttribute("data-label"); } go.disabled=false; }
 }
+// a search always shows its answer: the page goes to the top, where the results start
+function toTop(){ if(window.__lenis) window.__lenis.scrollTo(0,{immediate:true}); else if(window.scrollTo) window.scrollTo(0,0); }
 async function run(){
   if(window.__busy) return;                 // ignore re-entry while a search is in flight (rapid quick-pick clicks)
   var text=document.getElementById("q").value.trim();
@@ -959,7 +936,7 @@ async function run(){
   var like=(document.getElementById("like").value||"").trim(), origText=text, softLike=false;
   if(!like){ var rt=repoInText(text); if(rt){ like=rt.like; text=rt.rest; softLike=rt.soft; } }   // RS27b: repos go in the search bar
   var st=document.getElementById("status"), out=document.getElementById("out"), go=document.getElementById("go");
-  stopDemo("heroDemo"); out.innerHTML=""; if(window.__resetPicks) window.__resetPicks(); syncClearQ();
+  out.innerHTML=""; if(window.__resetPicks) window.__resetPicks(); syncClearQ();
   if(!text && !like){ st.textContent="Type what you're building, or paste a repo to find similar ones."; return; }
   if(text.length>200){ st.textContent=""; showErr(out,'<p class="err">Too long. Use a short sentence (max 200 characters).</p>'); return; }
   if(text && harmful(text)){ showErr(out,'<p class="err">I can’t help find tools for that.</p>'+
@@ -972,7 +949,7 @@ async function run(){
     st.innerHTML='Same search as '+mins+' min ago, so these are your saved results. '+
       '<button type="button" class="link-btn" data-action="search-again">Search again</button>';
     animateCards(out); initResultFilter(); saveResults(); syncClearQ(); return; }
-  window.__busy=true; setGoBusy(true); st.textContent=""; window.__likeNote="";
+  window.__busy=true; setGoBusy(true); st.textContent=""; window.__likeNote=""; out.innerHTML=skeletonHtml(); toTop();
   var gen=++window.__runGen;   // a reset or newer search bumps this; stale results are dropped
   try{
     var queries, heading=null, seen={}, qtok;
@@ -1017,7 +994,7 @@ async function run(){
       think(st,"Searching GitHub ("+(i+1)+"/"+queries.length+")");
       var items=await search(queries[i], minStars);
       if(gen!==window.__runGen) return;
-      lists.push(keep(items,minStars,platform,excluded,seen)); }
+      var kept=keep(items,minStars,platform,excluded,seen); kept.forEach(function(r){ r.q=i; }); lists.push(kept); }
     var ranked=rankByFit(lists,preferStarters), relaxNote="";
     if(!ranked.length && !like && text){   // RS78: nothing matched every word: search broader before giving up
       var rq=relaxedQueries(text, queries).map(function(q){ return (q+(platform==="ios"?" -topic:macos":"")+(stack?" "+stack:"")).trim(); });
@@ -1027,6 +1004,7 @@ async function run(){
       ranked=rankByFit(lists,preferStarters);
       if(ranked.length) relaxNote="Nothing matched every word, so Leo searched for “"+esc(rq.join("” and “"))+"”.";
       queries=queries.concat(rq); }
+    var parts=like?[]:ideaParts(text); ranked.forEach(function(r){ r.part=partOf(r,parts,queries); });
     var top=ranked.slice(0,60);  // sane upper bound; we no longer cap at 20
     var gate=null;
     if(top.length || window.__ragIndex!==false){ think(st,"Checking which repos fit");   // RS34 check on the top 30; RS42: an empty
@@ -1050,7 +1028,7 @@ async function run(){
               var conf=keep(found,minStars,platform,{license:0,stale:0,low:0,fork:0,harm:0},seen);   // not counted as "excluded"
               if(gen!==window.__runGen) return;
               conf.sort(function(a,b){ return score[b.name.toLowerCase()]-score[a.name.toLowerCase()]; });
-              conf.forEach(function(r){ r.rel=10; r.whyText="Found by meaning, confirmed on GitHub"; keptRows.push(r); });
+              conf.forEach(function(r){ r.part=partOf(r,parts,queries); r.rel=10; r.whyText="Found by meaning, confirmed on GitHub"; keptRows.push(r); });
             }catch(_){}   // unconfirmed -> dropped (RS7); keyword results stand
           }
           if(sims) sims=keptRows.map(function(r){ var k=r.name.toLowerCase(); return simBy[r.name]!=null?simBy[r.name]:(score[k]!=null?score[k]:0); });
@@ -1060,7 +1038,7 @@ async function run(){
         gate={ok:true,hidden:drops.length,credits:drops.credits}; } }
     smoothSwap(function(){ if(gen!==window.__runGen) return;   // RS69: the results dissolve in
     if(like&&typeof pinned!=="undefined"&&pinned) top=[pinned].concat(top.filter(function(r){ return r.name!==pinned.name; }));   // RS27b
-    closeDrawer(true); out.innerHTML=render(top,queries,excluded,ranked.length,qtok,heading,(window.__likeNote||"")+relaxNote,gate);
+    closeDrawer(true); out.innerHTML=render(top,queries,excluded,ranked.length,qtok,heading,(window.__likeNote||"")+relaxNote,gate,parts);
     // RS34: no on-screen note about the AI check; its outcome is kept as an attribute for diagnosis only
     out.setAttribute("data-gate", !gate?"off":gate.ok?"ok:"+gate.hidden:String(gate.error||"fail").replace(/[^a-z0-9_]/gi,"").slice(0,40));
     animateCards(out); initResultFilter(); st.textContent=""; saveResults(); syncClearQ();
@@ -1111,18 +1089,16 @@ function focusables(el){ return Array.prototype.slice.call(el.querySelectorAll(
     .filter(function(n){ return n.offsetParent!==null; }); }
 function openModal(id){ var m=document.getElementById(id); if(!m) return;
   var already=document.querySelector(".modal.open");         // never stack modals: close any open one first
-  if(already && already!==m){ already.classList.remove("open"); stopDemo("howDemo"); }
+  if(already && already!==m){ already.classList.remove("open"); }
   else if(!already){ __lastFocus=document.activeElement; }   // remember opener (keep the original when switching modals)
   m.classList.add("open"); if(window.__lenis) window.__lenis.stop();   // RS101: the page behind a window stays still
-  if(id==="howModal"){ var tv=document.getElementById("tourVideo");   // RS72: the Tour is the explainer video; it starts muted (browsers allow that), sound is one tap away
-    if(tv&&tv.play&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)){ try{ tv.currentTime=0; }catch(_){} var pp=tv.play(); if(pp&&pp.catch) pp.catch(function(){}); } }
   var focusId = id==="filtersModal" ? "stackInput" : (id==="likeModal" ? "like" : (id==="fbModal" ? "fbTitle" : null)), sheet=m.querySelector(".sheet");
   setTimeout(function(){ var f=focusId&&document.getElementById(focusId);
     if(!f){ var fs=focusables(sheet); f=fs[0]||sheet; } if(f&&f.focus) f.focus(); },30);
 }
 function closeModals(){ var any=false, m=document.querySelectorAll(".modal");
   for(var i=0;i<m.length;i++){ if(m[i].classList.contains("open")) any=true; m[i].classList.remove("open"); }
-  stopDemo("howDemo"); var tv=document.getElementById("tourVideo"); if(tv&&tv.pause) tv.pause();   // RS72: the Tour video stops when the window closes
+
   if(any && __lastFocus && __lastFocus.focus){ __lastFocus.focus(); __lastFocus=null; }
   if(window.__lenis) window.__lenis.start();
 }
@@ -1158,6 +1134,8 @@ document.addEventListener("click",function(e){ var t=e.target&&e.target.closest&
     if(g){ pm.__from=g.getAttribute("data-ag"); show(pm.__from); return; }
     if(t.closest&&t.closest(".ag-back")){ show(null, grid.querySelector('.ag-get[data-ag="'+pm.__from+'"]')); return; }
     });
+  document.addEventListener("click",function(e){ var a=e.target&&e.target.closest&&e.target.closest("[data-agent]"); if(!a) return;
+    pm.__from=a.getAttribute("data-agent"); openModal("pluginModal"); show(pm.__from); });
   document.addEventListener("click",function(e){ var o=e.target&&e.target.closest&&e.target.closest('[data-open="pluginModal"],#pluginBtn');
     if(o){ pm.querySelectorAll(".ag-detail").forEach(function(x){ x.hidden=true; }); grid.hidden=false; pm.classList.remove("ag-on"); } }, true);
 })();
@@ -1165,7 +1143,7 @@ document.addEventListener("click",function(e){ var t=e.target&&e.target.closest&
 document.getElementById("optsBtn").addEventListener("click",function(){ openModal("filtersModal"); });
 // RS24: the two search modes are also in Filters, so they stay reachable when the intro is folded away
 // RS102: the console's Launch stack / Pre-launch / Post go-live open the Launch window on that part
-[["vbLaunch",null],["vbPre","before"],["vbPost","after"]].forEach(function(p){ var b=document.getElementById(p[0]);
+[["vbPre","before"],["vbPost","after"]].forEach(function(p){ var b=document.getElementById(p[0]);
   if(b) b.addEventListener("click",function(){ if(window.__launch) window.__launch.open(p[1]); }); });
 // "Find similar →" in the modal runs the similar-repo search
 (function(){ var go=document.getElementById("likeGo"), like=document.getElementById("like");
@@ -1194,7 +1172,6 @@ document.getElementById("optsBtn").addEventListener("click",function(){ openModa
 document.getElementById("aboutBtn").addEventListener("click",function(){ openModal("aboutModal"); });
 document.getElementById("trendBtn").addEventListener("click",function(){ showTrending("rising"); });
 document.getElementById("trendHome").addEventListener("click",function(){ showTrending("rising"); });
-document.getElementById("nextBtn").addEventListener("click",function(){ openModal("nextModal"); });
 // RS39 feedback: sent to Cardzo through Web3Forms (public access key, emails hello@cardzo.co.in). Without a key,
 // or if sending fails, the visitor is told plainly and offered the email-app link: never a fake "sent".
 var WEB3FORMS_KEY="615d1716-7fa8-4f30-86a2-623fef081d11";   // owner's public Web3Forms access key (safe to publish; it only lets this form email Cardzo)
@@ -1216,7 +1193,6 @@ function feedbackUrl(title, type, desc){
 }
 function openFeedback(){ document.getElementById("fbErr").hidden=true; openModal("fbModal"); }
 document.getElementById("fbBtn").addEventListener("click",openFeedback);
-document.getElementById("fbFab").addEventListener("click",openFeedback);
 document.getElementById("fbTitle").addEventListener("input",function(){ document.getElementById("fbErr").hidden=true; });
 document.getElementById("fbGo").addEventListener("click",function(){
   var $=function(id){ return document.getElementById(id); }, go=$("fbGo"), err=$("fbErr"), ok=$("fbOk");
@@ -1249,9 +1225,26 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
   if(!out||!bar) return;
   var picks=[];  // [{name,url,desc}] of ticked repos
   function idx(url){ for(var i=0;i<picks.length;i++) if(picks[i].url===url) return i; return -1; }
-  function refresh(){ var n=picks.length; syncSelAll();
-    if(n){ bar.removeAttribute("hidden"); countEl.textContent=n+" repo"+(n===1?"":"s")+" selected"; }
-    else bar.setAttribute("hidden",""); }
+  // RS103: the bar at the bottom is Leo's satchel: what is in the plan, each repo removable, and one tap to your own AI
+  var list=document.getElementById("bagList"), bagLeo=document.getElementById("bagLeo"), bagNote=document.getElementById("bagNote");
+  function short(n){ return String(n).split("/").pop(); }
+  function refresh(){ var n=picks.length;
+    if(document.body) document.body.classList.toggle("has-bag", !!n);
+    if(!n){ bar.setAttribute("hidden",""); return; }
+    bar.removeAttribute("hidden"); countEl.textContent=n+" repo"+(n===1?"":"s")+" in your plan"; if(bagNote) bagNote.textContent="";
+    if(list) list.innerHTML=picks.map(function(p){ return '<li><span>'+esc(short(p.name))+'</span><button type="button" data-unpack="'+esc(p.url)+'" aria-label="Remove '+esc(p.name)+' from your plan">'+ico("x")+'</button></li>'; }).join("");
+    if(bagLeo) bagLeo.src=n>1?"leo/handoff.webp":"leo/packing.webp";
+    wire(buildPrompt(), document.getElementById("bagClaude"), document.getElementById("bagGpt")); }
+  function unpack(url){ var cb=[].filter.call(out.querySelectorAll(".pick-cb"),function(c){ return c.getAttribute("data-url")===url; })[0];
+    if(cb){ cb.checked=false; cb.dispatchEvent(new Event("change",{bubbles:true})); } else { var i=idx(url); if(i>=0){ picks.splice(i,1); refresh(); } } }
+  if(list&&list.addEventListener) list.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-unpack]"); if(!b) return;
+    unpack(b.getAttribute("data-unpack")); var nx=list.querySelector("button"); if(nx) nx.focus(); });
+  // a repo you add flies into the satchel (transform and opacity only; nothing under reduced motion)
+  function fly(cb){ var from=cb.closest&&cb.closest(".pick"); if(!from||!bagLeo||reducedMotion()||!canAnimate()||!from.getBoundingClientRect) return;
+    var a=from.getBoundingClientRect(), b=bagLeo.getBoundingClientRect(); if(!b.width||!a.width) return;
+    var c=document.createElement("span"); c.className="fly"; c.textContent=short(cb.getAttribute("data-name")); c.style.left=a.left+"px"; c.style.top=a.top+"px"; document.body.appendChild(c);
+    c.animate([{transform:"none",opacity:1},{transform:"translate("+(b.left+b.width/2-a.left-30)+"px,"+(b.top+b.height*.55-a.top)+"px) scale(.35)",opacity:.2}],{duration:460,easing:"cubic-bezier(.5,0,.3,1)"})
+      .finished.then(function(){ c.remove(); bagLeo.animate([{transform:"none"},{transform:"translateY(-7px)"},{transform:"none"}],{duration:320,easing:EASE_OUT}); },function(){ c.remove(); }); }
   window.__resetPicks=function(){ picks=[]; refresh(); };
   // event delegation so it keeps working after results re-render
   out.addEventListener("change",function(e){ var cb=e.target;
@@ -1264,7 +1257,7 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
     var url=cb.getAttribute("data-url"), i=idx(url);
     if(cb.checked){ if(i<0) picks.push({name:cb.getAttribute("data-name"),url:url,desc:cb.getAttribute("data-desc"),spdx:cb.getAttribute("data-spdx")||""}); }
     else if(i>=0) picks.splice(i,1);
-    refresh(); });
+    refresh(); if(cb.checked&&!cb.closest(".res-lead")) fly(cb); });
   // result-filter chips + show-more + clear (delegated, survives re-render)
   out.addEventListener("click",function(e){ var t=e.target;
     var sb=t.closest&&t.closest(".rr-sb");   // RS67: stars / updated segments
@@ -1278,9 +1271,7 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
       var pcb=card.querySelector(".pick-cb"); if(pcb){ pcb.click(); return; } }
     if(t.closest&&t.closest(".trend-tab")){ showTrending(t.closest(".trend-tab").getAttribute("data-trend"), true); return; }
     if(t.closest&&(t.closest("#resClear")||t.closest(".rf-clear"))){ rfReset(); filterChanged(); return; }
-    if(t.closest&&t.closest("#resSelAll")){ var bx=shownPickBoxes(), all=bx.every(function(x){ return x.checked; });
-      bx.forEach(function(x){ if(x.checked===all){ x.checked=!all; x.dispatchEvent(new Event("change",{bubbles:true})); } });
-      syncSelAll(); } });
+    var pt=t.closest&&t.closest(".part-tab"); if(pt){ resFlags().part=+pt.getAttribute("data-part"); filterChanged(); } });
   function buildPrompt(){
     var q=(document.getElementById("q").value||"").trim() || "my project";
     var list=picks.map(function(r,i){ return (i+1)+". "+r.name+": "+r.url+(r.desc?"\n   "+r.desc:""); }).join("\n");
@@ -1309,44 +1300,35 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
       "a safety kit for AI coding agents, before any code is written. In Claude Code: /plugin marketplace add "+
       "chittychat-studio/Governance-manager, then /plugin install governor@chittychat-governor, then /governor:init.";   // RS28i
   }
-  if(clearBtn) clearBtn.addEventListener("click",function(){
+  if(clearBtn) clearBtn.addEventListener("click",function(){ closeModals();
     var cbs=out.querySelectorAll(".pick-cb"); for(var i=0;i<cbs.length;i++) cbs[i].checked=false;
     window.__resetPicks(); });
   // RS79: one hand-off for every prompt (build plan, launch plan): fill the prompt, wire the three assistants, open
   var PRD_T=(document.getElementById("prdTitle")||{}).textContent, PRD_I=(document.getElementById("prdIntro")||{}).innerHTML;
+  function wire(text, openLink, gpt){   // short prompts open pre-filled; long ones are copied first, then the plain page opens (RS28g)
+    var url="https://claude.ai/new?q="+encodeURIComponent(text), tooLong=url.length>7500, gurl="https://chatgpt.com/?q="+encodeURIComponent(text);
+    if(openLink) linkMode(openLink, tooLong ? "https://claude.ai/new" : url, tooLong);
+    if(gpt) linkMode(gpt, gurl.length>7500 ? "https://chatgpt.com/" : gurl, gurl.length>7500);
+    return tooLong; }
   function handoff(text, title, intro){ var t=document.getElementById("prdTitle"), it=document.getElementById("prdIntro");
     if(t) t.textContent=title||PRD_T; if(it) it.innerHTML=intro||PRD_I;   // intro is our own markup, never user text
     if(pre) pre.textContent=text;
-    if(openLink){ var url="https://claude.ai/new?q="+encodeURIComponent(text), tooLong=url.length>7500, note=document.getElementById("prdLong");
-      linkMode(openLink, tooLong ? "https://claude.ai/new" : url, tooLong);
-      var gpt=document.getElementById("prdGpt"), gurl="https://chatgpt.com/?q="+encodeURIComponent(text);
-      if(gpt) linkMode(gpt, gurl.length>7500 ? "https://chatgpt.com/" : gurl, gurl.length>7500);
-      var gn=document.getElementById("prdGemNote"); if(gn) gn.hidden=true; if(note) note.hidden=!tooLong; }
+    var tooLong=wire(text, openLink, document.getElementById("prdGpt")), note=document.getElementById("prdLong");
+    var gn=document.getElementById("prdGemNote"); if(gn) gn.hidden=true; if(note) note.hidden=!tooLong;
     var many=document.getElementById("prdMany"); if(many) many.hidden=true;
     openModal("prdModal"); }
   window.__handoff=handoff; window.__getPicks=function(){ return picks.slice(); };
   var incl=document.getElementById("prdIncl"), inclIds=["prdInLaunch","prdInPre","prdInPost"], inclSet=false;
   function showIncl(on){ if(!incl) return; incl.hidden=!on; if(!on) return; var L=window.__launch, used=!!(L&&L.touched());
     if(!inclSet){ inclIds.forEach(function(id){ var c=document.getElementById(id); if(c) c.checked=used; }); }
-    var hint=document.getElementById("prdInclHint"); if(hint) hint.textContent=used?"":"Set your launch stack first (Launch stack button next to search), or tick these to use the default answers."; }
+    var hint=document.getElementById("prdInclHint"); if(hint) hint.textContent=used?"":"Leo uses sensible defaults. Set your own answers in the launch planner."; }
   inclIds.forEach(function(id){ var c=document.getElementById(id); if(c) c.addEventListener("change",function(){ inclSet=true; if(goBtn) goBtn.click(); }); });   // RS102
-  if(goBtn) goBtn.addEventListener("click",function(){ if(!picks.length) return; showIncl(true);
-    var text=buildPrompt(); var t0=document.getElementById("prdTitle"), i0=document.getElementById("prdIntro");
-    if(t0) t0.textContent=PRD_T; if(i0) i0.innerHTML=PRD_I; if(pre) pre.textContent=text;
-    if(openLink){ var url="https://claude.ai/new?q="+encodeURIComponent(text);
-      var tooLong=url.length>7500, note=document.getElementById("prdLong");
-      // RS28g: too long for a pre-filled link -> the button stays, copies the prompt first, then opens the plain page
-      linkMode(openLink, tooLong ? "https://claude.ai/new" : url, tooLong);
-      var gpt=document.getElementById("prdGpt"), gurl="https://chatgpt.com/?q="+encodeURIComponent(text);   // RS28b
-      if(gpt) linkMode(gpt, gurl.length>7500 ? "https://chatgpt.com/" : gurl, gurl.length>7500);
-      var gn=document.getElementById("prdGemNote"); if(gn) gn.hidden=true;   // RS28g: one note for every copy-then-open
-      if(note) note.hidden=!tooLong; }
+  if(goBtn) goBtn.addEventListener("click",function(){ if(!picks.length) return; showIncl(true); handoff(buildPrompt());
     var many=document.getElementById("prdMany");   // RS28f: warn, never drop picks silently
-    if(many){ many.hidden=picks.length<=10; var mn=document.getElementById("prdManyN"); if(mn) mn.textContent=picks.length; }
-    openModal("prdModal"); });
+    if(many){ many.hidden=picks.length<=10; var mn=document.getElementById("prdManyN"); if(mn) mn.textContent=picks.length; } });
   // RS28b/RS28g: copy BEFORE opening the tab: once the new tab has focus the browser refuses clipboard writes from this page
-  function copyThenOpen(name, openUrl, why){ var text=pre?pre.textContent:"", gn=document.getElementById("prdGemNote");
-    function say(ok){ if(!gn) return; gn.textContent=ok?"Prompt copied. Paste it into "+name+why+".":"Couldn't copy automatically. Tap the copy icon above, then paste into "+name+"."; gn.hidden=false; }
+  function copyThenOpen(name, openUrl, why, text, gn){ text=text||(pre?pre.textContent:""); gn=gn||document.getElementById("prdGemNote");
+    function say(ok){ if(!gn) return; gn.textContent=ok?"Prompt copied. Paste it into "+name+why+".":"Couldn't copy automatically. Copy the prompt yourself, then paste it into "+name+"."; gn.hidden=false; }
     var copied=false;
     try{ var ta=document.createElement("textarea"); ta.value=text; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.top="0"; ta.style.opacity="0";
       document.body.appendChild(ta); ta.select(); copied=document.execCommand("copy"); document.body.removeChild(ta); }catch(_){}
@@ -1360,6 +1342,11 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
       e.preventDefault(); copyThenOpen(p[1], a.href, " (the plan is too long to pre-fill)"); }); });
   var gemBtn=document.getElementById("prdGemini");   // RS28b: Gemini has no pre-fill link: copy, then open it
   if(gemBtn) gemBtn.addEventListener("click",function(){ copyThenOpen("Gemini","https://gemini.google.com/app"," (it has no pre-fill link)"); });
+  // the same three assistants and Copy, straight from the bar
+  [["bagClaude","Claude"],["bagGpt","ChatGPT"]].forEach(function(p){ var a=document.getElementById(p[0]); if(!a) return;
+    a.addEventListener("click",function(e){ if(a.getAttribute("data-copy-first")!=="1") return; e.preventDefault(); copyThenOpen(p[1], a.href, " (the plan is too long to pre-fill)", buildPrompt(), bagNote); }); });
+  var bg=document.getElementById("bagGemini");
+  if(bg) bg.addEventListener("click",function(){ copyThenOpen("Gemini","https://gemini.google.com/app"," (it has no pre-fill link)", buildPrompt(), bagNote); });
   if(copyBtn) copyBtn.addEventListener("click",function(){ var text=pre?pre.textContent:"";
     function ok(){ copyBtn.innerHTML=ico("check"); setTimeout(function(){ copyBtn.innerHTML=ico("copy"); },1400); }
     if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok,ok); }
@@ -1562,105 +1549,6 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal
   render();
 })();
 
-// ---- the animated "How it works" explainer (the in-page video) ----
-// RS36: hand-drawn step illustrations (inline SVG, theme colours via CSS vars) instead of emoji, which differ per OS
-var ART={
-  describe:'<svg viewBox="0 0 120 96" aria-hidden="true">'+
-    '<ellipse cx="60" cy="88" rx="40" ry="5" fill="var(--line)" opacity=".7"/>'+
-    '<rect x="14" y="14" width="80" height="56" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>'+
-    '<path d="M30 70 l-4 14 l16 -14z" fill="var(--card)" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>'+
-    '<rect x="26" y="28" width="46" height="6" rx="3" fill="var(--accent)" opacity=".85"/>'+
-    '<rect x="26" y="40" width="56" height="6" rx="3" fill="var(--line)"/><rect x="26" y="52" width="34" height="6" rx="3" fill="var(--line)"/>'+
-    '<g transform="rotate(35 92 30)"><rect x="86" y="6" width="12" height="44" rx="3" fill="var(--accent)"/>'+
-    '<path d="M86 50 h12 l-6 11z" fill="var(--ink)" opacity=".8"/><rect x="86" y="6" width="12" height="7" rx="3" fill="var(--accent2)"/></g></svg>',
-  search:'<svg viewBox="0 0 120 96" aria-hidden="true">'+
-    '<ellipse cx="60" cy="88" rx="40" ry="5" fill="var(--line)" opacity=".7"/>'+
-    '<rect x="12" y="22" width="62" height="20" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>'+
-    '<rect x="20" y="46" width="62" height="20" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>'+
-    '<rect x="28" y="70" width="52" height="12" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>'+
-    '<rect x="19" y="29" width="28" height="5" rx="2.5" fill="var(--line)"/><rect x="27" y="53" width="28" height="5" rx="2.5" fill="var(--line)"/>'+
-    '<path d="M60 27.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="var(--accent)"/>'+
-    '<circle cx="82" cy="40" r="17" fill="var(--bg2)" fill-opacity=".55" stroke="var(--accent)" stroke-width="6"/>'+
-    '<path d="M94 52 l14 14" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" opacity=".85"/>'+
-    '<path d="M74 33 a10 10 0 0 1 9 -3" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></svg>',
-  rank:'<svg viewBox="0 0 120 96" aria-hidden="true">'+
-    '<ellipse cx="60" cy="88" rx="44" ry="5" fill="var(--line)" opacity=".7"/>'+
-    '<rect x="16" y="52" width="28" height="34" rx="5" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>'+
-    '<rect x="46" y="34" width="28" height="52" rx="5" fill="var(--accent)"/>'+
-    '<rect x="76" y="62" width="28" height="24" rx="5" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>'+
-    '<text x="60" y="68" text-anchor="middle" font-family="Inter Tight,Segoe UI,sans-serif" font-weight="800" font-size="20" fill="#fff">1</text>'+
-    '<text x="30" y="76" text-anchor="middle" font-family="Inter Tight,Segoe UI,sans-serif" font-weight="800" font-size="16" fill="var(--muted)">2</text>'+
-    '<text x="90" y="80" text-anchor="middle" font-family="Inter Tight,Segoe UI,sans-serif" font-weight="800" font-size="14" fill="var(--muted)">3</text>'+
-    '<path d="M60 6l4.4 9 9.9 1.4-7.2 7 1.7 9.8L60 28.6l-8.8 4.6 1.7-9.8-7.2-7 9.9-1.4z" fill="var(--accent2)"/></svg>',
-  plan:'<svg viewBox="0 0 120 96" aria-hidden="true">'+
-    '<ellipse cx="60" cy="88" rx="38" ry="5" fill="var(--line)" opacity=".7"/>'+
-    '<rect x="30" y="8" width="60" height="76" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>'+
-    '<rect x="48" y="3" width="24" height="10" rx="4" fill="var(--accent)"/>'+
-    '<g stroke-linecap="round" stroke-linejoin="round" fill="none">'+
-    '<path d="M40 30 l4 4 l7 -8" stroke="var(--good)" stroke-width="3.5"/><path d="M40 48 l4 4 l7 -8" stroke="var(--good)" stroke-width="3.5"/></g>'+
-    '<rect x="57" y="27" width="24" height="5" rx="2.5" fill="var(--line)"/><rect x="57" y="45" width="20" height="5" rx="2.5" fill="var(--line)"/>'+
-    '<rect x="40" y="61" width="11" height="11" rx="3" fill="none" stroke="var(--accent)" stroke-width="2.5"/>'+
-    '<rect x="57" y="64" width="24" height="5" rx="2.5" fill="var(--accent)" opacity=".7"/></svg>'
-};
-var STEPS=[
-  {ico:ART.describe,t:"1 · Describe",d:"Say what you're building",doing:"Reading your idea"},
-  {ico:ART.search,t:"2 · We search GitHub",d:"Open-source &amp; maintained",doing:"Searching GitHub"},
-  {ico:ART.rank,t:"3 · Ranked by fit",d:"Relevant, popular &amp; free to use",doing:"Ranking by fit"},
-  {ico:ART.plan,t:"4 · Build a plan",d:"Tick repos, get a build plan",doing:"Writing your plan"}
-];
-function buildSteps(host){
-  if(!host || host.dataset.built) return;
-  host.dataset.built="1";
-  host.innerHTML='<div class="steps">'+STEPS.map(function(s){
-    return '<div class="step"><div class="ico">'+s.ico+'</div><div class="t">'+s.t+'</div><div class="d">'+s.d+'</div></div>';
-  }).join("")+'</div><div class="track"><div class="dot"></div></div>';
-  playExplainer(host);
-}
-function playExplainer(host){
-  var steps=host.querySelectorAll(".step"), dot=host.querySelector(".dot"), track=host.querySelector(".track");
-  var G=canAnimate(), reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
-  if(!G||reduce){ for(var i=0;i<steps.length;i++) steps[i].classList.add("on"); if(dot) dot.style.left="100%"; return; }
-  // RS91: the same loop as before on timers + the Web Animations API: step i lights at i*0.9+0.2 s while the dot
-  // glides 0.8 s to its stop; a 0.6 s rest after the last step, then again. It stops once the host leaves the page.
-  var n=steps.length, last=(n-1)*0.9+0.8+0.6;
-  function moveDot(i){ var to=(track.clientWidth*(i/(n-1||1)))+"px", from=getComputedStyle(dot).left;
-    dot.animate([{left:from},{left:to}],{duration:800, easing:EASE_P2IO}); dot.style.left=to; }
-  function cycle(){
-    if(!host.isConnected) return;
-    for(var i=0;i<n;i++) (function(i){
-      setTimeout(function(){ moveDot(i); }, i*900);
-      setTimeout(function(){ for(var k=0;k<n;k++) steps[k].classList.toggle("on",k===i); }, i*900+200); })(i);
-    setTimeout(cycle, last*1000);
-  }
-  cycle();
-}
-
-// home demo: a smooth carousel of the three steps, one bigger card at a time
-function buildDemo(host){
-  if(!host || host.dataset.built) return; host.dataset.built="1";
-  host.innerHTML='<div class="demo-stage">'+STEPS.map(function(s,i){
-    var title=s.t.replace(/^\d+\s*·\s*/,"");
-    return '<div class="demo-card'+(i===0?' on':'')+'"><span class="num">'+(i+1)+'</span>'+
-      '<div class="ico">'+s.ico+'</div><div class="t">'+title+'</div><div class="d">'+s.d+'</div></div>';
-  }).join("")+'</div><div class="demo-foot"><span class="demo-think"></span><div class="demo-dots">'+STEPS.map(function(_,i){
-    return '<button type="button" class="demo-dot'+(i===0?' on':'')+'" data-i="'+i+'" aria-label="Show step '+(i+1)+'"></button>';
-  }).join("")+'</div></div>';
-  var cards=host.querySelectorAll(".demo-card"), dots=host.querySelectorAll(".demo-dot"), cur=0, timer=null;
-  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
-  function show(n){ cards[cur].classList.remove("on"); dots[cur].classList.remove("on");
-    cur=(n+cards.length)%cards.length; cards[cur].classList.add("on"); dots[cur].classList.add("on");
-    if(host.__onStep) host.__onStep(cur); }   // RS36: the thinking pill follows the card, one clock for both
-  function stop(){ if(timer){ clearInterval(timer); timer=null; } }
-  function play(){ stop(); if(!reduce && cards.length>1) timer=setInterval(function(){ show(cur+1); },2600); }   // room for the 0.9 s dissolve
-  host.__stopDemo=stop; host.__playDemo=play;   // let the view/modal clear this timer so it can't leak
-  for(var i=0;i<dots.length;i++){ (function(d){ d.addEventListener("click",function(){ show(+d.getAttribute("data-i")); play(); }); })(dots[i]); }
-  host.addEventListener("mouseenter",stop); host.addEventListener("mouseleave",play);
-  play();
-}
-// stop a carousel's interval (used before its host is replaced, or when the Tour modal closes)
-function stopDemo(id){ var h=document.getElementById(id); if(h&&h.__stopDemo) h.__stopDemo(); }
-// empty-state in the results panel: the animated demo carousel (home view)
-// ---- RS35: trending gallery: three API-sorted lists, fetched only when opened, cached 30 min per tab ----
 var TREND_TABS={rising:"New & popular", stars:"Most stars", forks:"Most forks"};
 var TREND_NOTE={
   rising:"Created in the last 30 days, most stars first.",
@@ -1710,7 +1598,7 @@ async function showTrending(kind, fromTab){   // fromTab: switching lists on the
   var gen=++window.__runGen; window.__busy=false; setGoBusy(false);
   if(window.__gateCtl) try{ window.__gateCtl.abort(); }catch(_){}   // RS41: a running AI check is no longer needed
   var out=document.getElementById("out"), st=document.getElementById("status");
-  stopDemo("heroDemo"); if(!fromTab) think(st,"Loading trending repos");
+  if(!fromTab) think(st,"Loading trending repos");
   var keepY=window.scrollY, keepF=fromTab?JSON.parse(JSON.stringify(resFlags())):null;
   try{
     var got=await fetchTrending(kind); if(gen!==window.__runGen) return;
@@ -1724,7 +1612,7 @@ async function showTrending(kind, fromTab){   // fromTab: switching lists on the
         '<p class="res-note mut trend-note">'+esc(TREND_NOTE[kind])+'</p>'); }
     out.setAttribute("data-gate","trending");
     if(fromTab){   // owner 2026-10-25: switching tabs flickered: keep the scroll and the filters, one short fade, no card entrance
-      attachTilt(out, window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches); initResultFilter();
+      initResultFilter();
       var fl=resFlags(); Object.keys(keepF).forEach(function(k){ if(k!=="langs") fl[k]=keepF[k]; }); Object.keys(keepF.langs||{}).forEach(function(k){ fl.langs[k]=keepF.langs[k]; });
       window.__rfQuiet=true; try{ applyResultFilter(); } finally { window.__rfQuiet=false; }
       if(Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY);
@@ -1733,381 +1621,61 @@ async function showTrending(kind, fromTab){   // fromTab: switching lists on the
     st.textContent=""; saveResults(); syncClearQ(); });
   }catch(e){ if(gen!==window.__runGen) return; st.textContent=""; showErr(out,'<p class="err">'+esc(e.message)+'</p>'); }
 }
-// RS36 thinking orb: a small dotted sphere in a pill ("Solving…"-style), used under the home demo and while searching
-var THINK_DOTS='<span class="tdots" aria-hidden="true"><i>.</i><i>.</i><i>.</i><i>.</i></span>';
-function thinkPill(text, extraClass){
-  return '<span class="think'+(extraClass?' '+extraClass:'')+'"><canvas class="think-orb" aria-hidden="true"></canvas>'+
-    '<span class="think-txt">'+esc(text)+'</span>'+THINK_DOTS+'</span>'; }
-function startDotOrb(canvas){
-  if(!canvas || !canvas.getContext || canvas.__orb) return; canvas.__orb=1;
-  var ctx=canvas.getContext("2d"), pts=[], rows=13;
-  for(var i=1;i<rows;i++){ var lat=Math.PI*i/rows, ring=Math.max(6,Math.round(26*Math.sin(lat)));   // latitude rings of dots
-    for(var j=0;j<ring;j++){ var lon=2*Math.PI*j/ring; pts.push([Math.sin(lat)*Math.cos(lon), Math.cos(lat), Math.sin(lat)*Math.sin(lon)]); } }
-  var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches, rot=0, last=0, raf=0, visible=true;
-  function draw(){
-    var dpr=Math.min(2,window.devicePixelRatio||1), w=canvas.clientWidth||40, h=canvas.clientHeight||w;
-    if(canvas.width!==Math.round(w*dpr)){ canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr); }
-    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
-    var ink=(getComputedStyle(document.documentElement).getPropertyValue("--ink")||"#222").trim();
-    var R=Math.min(w,h)*0.46, cx=w/2, cy=h/2, cr=Math.cos(rot), sr=Math.sin(rot), t=0.38, ct=Math.cos(t), st=Math.sin(t);
-    ctx.fillStyle=ink;
-    for(var k=0;k<pts.length;k++){ var p=pts[k], x=p[0]*cr+p[2]*sr, z=-p[0]*sr+p[2]*cr, y=p[1]*ct-z*st, z2=p[1]*st+z*ct;
-      var d=(z2+1)/2; ctx.globalAlpha=0.12+0.78*d*d;
-      ctx.beginPath(); ctx.arc(cx+x*R, cy+y*R, (0.45+0.75*d)*Math.max(0.8,w/44), 0, 6.2832); ctx.fill(); }
-    ctx.globalAlpha=1;
-  }
-  function frame(tm){
-    if(!canvas.isConnected){ cancelAnimationFrame(raf); return; }   // pill removed: stop
-    if(visible && !document.hidden){ rot+=(last?Math.min(50,tm-last):16)*0.0011; draw(); }
-    last=tm; raf=requestAnimationFrame(frame);
-  }
-  draw(); if(reduce) return;   // one still frame
-  if(window.IntersectionObserver) new IntersectionObserver(function(es){ visible=es[0].isIntersecting; }).observe(canvas);
-  raf=requestAnimationFrame(frame);
-}
-// show the thinking pill in a status line (reused across steps of one search so the orb keeps spinning)
+// RS103: one plain status line while Leo works. The words are the real stage of the search.
 function think(st, text){
-  if(!st) return; var t=st.querySelector(".think .think-txt");
+  if(!st) return; var t=st.querySelector(".think-txt");
   if(t){ t.textContent=text; return; }
-  st.innerHTML=thinkPill(text,"think-sm"); startDotOrb(st.querySelector(".think-orb"));
+  st.innerHTML='<span class="think"><span class="think-txt">'+esc(text)+'</span></span>';
 }
 
-// RS35 home carousel: the repository data and sorting contracts are unchanged.
-// Transform-based coverflow over six cached GitHub results. Only the center slide exposes links;
-// side overlays provide pointer navigation and labeled Previous/Next buttons serve keyboards.
-var DECK_N=6, DECK_TINT=["cyan","neon","mint"];
-function deckCardHtml(r, k, n, kind){
-  var p=String(r.name).split("/"), o=p[0], nm=p.slice(1).join("/"), v=licenseVerdict(r.spdx), xs=exploreLinks(r.name), lang=cleanLang(r.lang);
-  var spdx=/^[A-Za-z0-9.+-]{1,40}$/.test(r.spdx||"")&&r.spdx!=="NOASSERTION"?r.spdx:"";
-  var lic=v.c==="t-good"?'<span class="td-lic ok" title="'+esc(v.t)+'">'+ico("check")+'Commercial OK'+(spdx?' · '+esc(spdx):'')+'</span>'
-    :'<span class="td-lic '+(v.i==="ban"?"no":"warn")+'">'+ico(v.i)+esc(v.t)+(spdx?' · '+esc(spdx):'')+'</span>';
-  var tl=[lang].concat((r.topics||[]).filter(function(t){ return /^[a-z0-9][a-z0-9-]{0,49}$/.test(t); })).filter(Boolean).slice(0,4);
-  var badge=kind==="rising"?"New this month":r.starter?"Template":"";
-  var tools=xs.filter(function(x){ return x.label==="Diagram"||x.label==="Wiki"||x.label==="Browse"; }).map(function(x){
-    return '<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(x.title)+'">'+esc(x.label==="Browse"?"Code":x.label)+'</a>'; }).join("");
-  return '<article class="td-card" data-tint="'+DECK_TINT[k%3]+'" role="group" aria-roledescription="slide" aria-label="'+(k+1)+' of '+n+': '+esc(r.name)+'">'+
-    '<div class="td-top"><span class="td-tile" aria-hidden="true">'+ico("repo")+'</span>'+
-      '<div class="td-id"><a class="td-name" href="'+esc(r.url)+'" target="_blank" rel="noopener"><span class="owner">'+esc(o)+' / </span>'+esc(nm)+'</a>'+
-        '<span class="td-line">'+(badge?'<span class="td-badge">'+esc(badge)+'</span>':'')+(tl.length?'<span class="td-topics">'+tl.map(esc).join(" · ")+'</span>':'')+'</span></div>'+
-      '<a class="td-gh" href="'+esc(r.url)+'" target="_blank" rel="noopener" aria-label="Open '+esc(r.name)+' on GitHub" title="Open on GitHub">'+ico("external")+'</a></div>'+
-    '<p class="td-desc">'+esc(plainDesc(r.desc))+'</p>'+
-    '<div class="td-metrics"><span class="td-m"><small>Stars</small><b>'+ico("star","td-star")+'<span class="td-n">'+kstars(r.stars)+'</span></b></span>'+
-      '<span class="td-m"><small>Forks</small><b>'+ico("fork")+kstars(r.forks)+'</b></span>'+
-      '<span class="td-m"><small>Updated</small><b>'+esc(agoText(r.pushed)||r.pushed||"Unknown")+'</b></span>'+lic+'</div>'+
-    '<div class="td-foot"><button type="button" class="td-explore" data-explore="'+esc(r.name)+'">Explore with Replore '+ico("external")+'</button>'+
-      (tools?'<nav class="td-tools" aria-label="Look inside '+esc(r.name)+'">'+tools+'</nav>':'')+'</div>'+
-  '</article>'; }
-function buildTrendCarousel(){
-  var box=document.getElementById("trendCar"), deck=document.getElementById("tcarTrack");
-  if(!box||!deck||!box.querySelector) return;
-  var motion=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)"), reduce=!!(motion&&motion.matches);
-  var note=document.getElementById("tcarNote"), cnt=document.getElementById("tcCount"), dots=document.getElementById("tcDots"), play=document.getElementById("tcPlay");
-  var cur="", gen=0, order=[], paused=true, hover=false, focus=false, visible=!window.IntersectionObserver;
-  var ticking=0, drag=null, suppressClick=false, dragReset=0;
-  deck.tabIndex=0;
-  function paintPlay(){
-    if(!play) return;
-    play.hidden=reduce; play.setAttribute("aria-pressed",String(paused));
-    play.innerHTML=ico(paused?"play":"pause")+'<span class="tc-pl">'+(paused?"Auto-advance off":"Auto-advance on")+'</span>';
-    play.title=paused?"Start auto-advance":"Pause auto-advance";
-    deck.setAttribute("aria-live",paused||reduce?"polite":"off");
-  }
-  function interact(){ paused=true; paintPlay(); }
-  function layout(){
-    ["tcPrev","tcNext","tcShuffle","tcPlay"].forEach(function(id){var control=document.getElementById(id);if(control)control.disabled=order.length<2;});
-    order.forEach(function(c,i){
-      var pos=i===0?0:i===1?1:i===order.length-1?2:3;
-      c.setAttribute("data-pos",String(pos));c.style.zIndex=String(pos===0?3:pos===3?0:1);
-      if(i){c.setAttribute("aria-hidden","true");c.inert=true;}else{c.removeAttribute("aria-hidden");c.inert=false;}
-    });
-    var top=order[0], k=top?+top.getAttribute("data-k"):0;
-    if(cnt) cnt.textContent=order.length?(k+1)+" / "+order.length:"";
-    if(dots&&dots.children) [].forEach.call(dots.children,function(d,j){var on=j===k;d.classList.toggle("on",on);if(on)d.setAttribute("aria-current","true");else d.removeAttribute("aria-current");});
-    [["prev",order.length>1?order[order.length-1]:null],["next",order[1]]].forEach(function(pair){
-      var b=deck.querySelector('[data-side="'+pair[0]+'"]'), card=pair[1];
-      if(b){
-        b.hidden=!card;
-        var name=card?card.querySelector(".td-name").textContent.trim():"repository";
-        b.setAttribute("aria-label",(pair[0]==="prev"?"Previous: ":"Next: ")+name);
-        b.querySelector(".side-repo").textContent=name;
-        b.querySelector(".side-description").textContent=card?card.querySelector(".td-desc").textContent:"";
-      }
-    });
-  }
-  function move(dir){
-    if(order.length<2) return;
-    // Do not leave keyboard focus in a card that is becoming inert.
-    if(order[0].contains(document.activeElement)) deck.focus({preventScroll:true});
-    if(dir>0) order.push(order.shift());else order.unshift(order.pop());
-    layout();
-  }
-  function front(k){
-    var i=order.findIndex(function(c){return +c.getAttribute("data-k")===k;});
-    if(i<1) return;
-    if(order[0].contains(document.activeElement)) deck.focus({preventScroll:true});
-    order=order.slice(i).concat(order.slice(0,i));layout();
-  }
-  function shuffle(){
-    if(order.length<2) return;
-    var first=order[0];
-    for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=order[i];order[i]=order[j];order[j]=t;}
-    if(order[0]===first) order.push(order.shift());layout();
-  }
-  function canRun(){reduce=!!(motion&&motion.matches);return !reduce&&!paused&&!hover&&!focus&&visible&&!document.hidden&&!box.hidden&&!drag&&order.length>1;}
-  box.addEventListener("pointerenter",function(e){if(e.pointerType==="mouse")hover=true;});
-  box.addEventListener("pointerleave",function(){hover=false;});
-  box.addEventListener("focusin",function(){focus=true;});
-  box.addEventListener("focusout",function(e){if(!box.contains(e.relatedTarget))focus=false;});
-  if(window.IntersectionObserver) new IntersectionObserver(function(es){visible=es[0].isIntersecting&&es[0].intersectionRatio>=.5;},{threshold:[0,.5]}).observe(deck);
-  // Measure every loaded card at the same width once per resize; navigation never changes height or data.
-  function fit(){
-    if(!order.length) return;
-    deck.classList.add("td-measure");var h=0;
-    order.forEach(function(c){h=Math.max(h,c.offsetHeight||0);});
-    deck.classList.remove("td-measure");
-    if(h) deck.style.setProperty("--deck-h",Math.ceil(h)+"px");
-  }
-  var fitW=0;
-  if(window.ResizeObserver) new ResizeObserver(function(es){var w=Math.round(es[0].contentRect.width);if(w!==fitW){fitW=w;fit();}}).observe(deck);
-  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit,function(){});
-  if(motion&&motion.addEventListener) motion.addEventListener("change",function(e){reduce=e.matches;if(reduce)paused=true;paintPlay();});
-  if(play) play.addEventListener("click",function(){paused=!paused;paintPlay();});
-  function on(id,f){var b=document.getElementById(id);if(b){b.setAttribute("aria-controls","tcarTrack");b.addEventListener("click",function(){interact();f();});}}
-  on("tcPrev",function(){move(-1);});on("tcNext",function(){move(1);});on("tcShuffle",shuffle);
-  if(dots) dots.addEventListener("click",function(e){var d=e.target.closest&&e.target.closest(".tc-dot");if(d){interact();front(+d.getAttribute("data-k"));}});
-  deck.addEventListener("click",function(e){
-    if(suppressClick){e.preventDefault();e.stopPropagation();return;}
-    var side=e.target.closest&&e.target.closest("[data-side]");
-    if(side){interact();move(side.getAttribute("data-side")==="prev"?-1:1);}
-    else if(e.target.closest&&e.target.closest("[data-explore]")){
-      interact();var repo=e.target.closest("[data-explore]").getAttribute("data-explore");
-      if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)||window.__busy)return;
-      var q=document.getElementById("q");document.getElementById("like").value="";q.value=repo;
-      q.dispatchEvent(new Event("input",{bubbles:true}));if(window.__growQ)window.__growQ();run();
-    }
-    else if(e.target.closest&&e.target.closest("a")) interact();
-  },true);
-  deck.addEventListener("pointerdown",function(e){
-    if(order.length<2||e.button>0||(e.target.closest&&e.target.closest("a,button:not(.coverflow-side)"))) return;
-    interact();clearTimeout(dragReset);suppressClick=false;
-    drag={x:e.clientX,y:e.clientY,dx:0,id:e.pointerId,live:false};
-  });
-  deck.addEventListener("pointermove",function(e){
-    if(!drag||e.pointerId!==drag.id) return;
-    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(!drag.live){
-      if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
-      if(Math.abs(dy)>Math.abs(dx)){drag=null;return;}
-      drag.live=true;try{deck.setPointerCapture(e.pointerId);}catch(_){}
-      deck.classList.add("td-drag");
-    }
-    drag.dx=dx;
-    // Modest drag feedback on all three cards without moving the document layout.
-    deck.style.setProperty("--drag-x",Math.max(-100,Math.min(100,dx))*.35+"px");
-  });
-  function release(e){
-    // Touch starts with implicit capture on the tapped child. Moving capture to the track
-    // emits a bubbling child lostpointercapture; that does not end the current gesture.
-    if(e.type==="lostpointercapture"&&e.target!==deck)return;
-    if(!drag||e.pointerId!==drag.id)return;
-    var d=drag;drag=null;deck.classList.remove("td-drag");deck.style.removeProperty("--drag-x");
-    if(d.live){
-      suppressClick=true;dragReset=setTimeout(function(){suppressClick=false;},350);
-      if(e.type==="pointerup"&&Math.abs(d.dx)>Math.min(60,deck.clientWidth*.12))move(d.dx<0?1:-1);
-    }
-  }
-  deck.addEventListener("pointerup",release);deck.addEventListener("pointercancel",release);deck.addEventListener("lostpointercapture",release);
-  box.addEventListener("keydown",function(e){
-    if(e.target.closest&&e.target.closest(".tb-tabs"))return;
-    if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight"&&e.key!=="Home"&&e.key!=="End")return;
-    e.preventDefault();interact();
-    if(e.key==="Home"||e.key==="End")front(e.key==="Home"?0:order.length-1);else move(e.key==="ArrowRight"?1:-1);
-  });
+// RS35, RS103: trending on the home page is a plain ranked list. One tap on a row finds similar repos.
+var TREND_N=5;
+function trendRowHtml(r, k){
+  var p=String(r.name).split("/"), v=licenseVerdict(r.spdx);
+  return '<li><button type="button" class="tr-row" data-explore="'+esc(r.name)+'">'+
+    '<span class="tr-n" aria-hidden="true">'+(k+1)+'</span>'+
+    '<span class="tr-id"><b>'+esc(p.slice(1).join("/"))+'</b><small>'+esc(p[0])+'</small></span>'+
+    '<span class="tr-desc">'+esc(plainDesc(r.desc))+'</span>'+
+    '<span class="tag '+v.c+(v.i==="ban"?" t-ban":"")+'">'+esc(v.t)+'</span>'+
+    '<span class="tr-stars">'+kstars(r.stars)+' stars</span>'+
+    '<span class="tr-go">Find similar</span></button></li>'; }
+function buildTrendList(){
+  var box=document.getElementById("trending"), list=document.getElementById("trendList"); if(!box||!list||!box.querySelector) return;
+  var note=document.getElementById("trendNote"), cur="", gen=0;
   function show(kind){
-    if(kind===cur)return;var my=++gen;cur=kind;
-    [].forEach.call(box.querySelectorAll(".tb-tab"),function(t){var active=t.getAttribute("data-k")===kind;t.classList.toggle("on",active);t.setAttribute("aria-selected",String(active));t.tabIndex=active?0:-1;});
-    deck.setAttribute("aria-label",kind==="rising"?"Rising repos this month":kind==="stars"?"Most-starred repos":"Most-forked repos");
-    deck.setAttribute("aria-busy","true");
-    if(note)note.textContent="Loading repositories from GitHub...";
-    if(!order.length){box.hidden=false;deck.innerHTML='<p class="trend-loading" role="status">Loading GitHub repositories...</p>';}
-    return fetchTrending(kind).then(function(got){
-      if(my!==gen)return;
-      var rows=trendRows(got.items,kind).rows.filter(hasDesc).slice(0,DECK_N);
-      if(!rows.length)throw new Error("empty");
-      deck.innerHTML=rows.map(function(r,k){return deckCardHtml(r,k,rows.length,kind);}).join("")+
-        ['prev','next'].map(function(side){return '<button type="button" class="coverflow-side coverflow-'+side+'" data-side="'+side+'" tabindex="-1"><span class="side-repo" aria-hidden="true"></span><span class="side-description" aria-hidden="true"></span><span class="side-hint" aria-hidden="true">'+(side==='prev'?'Previous':'Next')+' repo</span></button>';}).join("");
-      order=[].slice.call(deck.querySelectorAll(".td-card"));order.forEach(function(c,k){c.setAttribute("data-k",String(k));});
-      if(dots)dots.innerHTML=rows.map(function(r,k){return '<button type="button" class="tc-dot" data-k="'+k+'" aria-label="Show '+esc(r.name)+'"></button>';}).join("");
-      if(note)note.textContent=TREND_NOTE[kind]||"";
-      box.hidden=false;layout();fit();paintPlay();deck.setAttribute("aria-busy","false");
-      if(!ticking)ticking=setInterval(function(){if(canRun())move(1);},6000);
-    }).catch(function(error){
-      if(my!==gen)return;order=[];cur="";box.hidden=false;deck.setAttribute("aria-busy","false");
-      deck.innerHTML='<p class="trend-unavailable" role="status">'+(error&&error.message==="empty"?'No repositories matched this list. Choose another list or search for your project.':'Trending is unavailable right now. GitHub may be rate-limited. Choose a list above to retry, or search for your project.')+'</p>';
-      if(note)note.textContent=TREND_NOTE[kind]||"";if(dots)dots.innerHTML="";if(cnt)cnt.textContent="";
-      layout();
-    });
-  }
-  [].forEach.call(box.querySelectorAll(".tb-tab"),function(t){t.addEventListener("click",function(){interact();show(t.getAttribute("data-k"));});});
-  box.querySelector(".tb-tabs").addEventListener("keydown",function(e){
-    if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
-    var ts=[].slice.call(box.querySelectorAll(".tb-tab")),i=ts.indexOf(document.activeElement);if(i<0)return;e.preventDefault();
-    var n=ts[e.key==="Home"?0:e.key==="End"?ts.length-1:(i+(e.key==="ArrowRight"?1:ts.length-1))%ts.length];n.focus();n.click();
-  });
-  paintPlay();show("rising");
+    if(kind===cur) return; var my=++gen; cur=kind;
+    [].forEach.call(box.querySelectorAll(".tb-tab"),function(t){ var on=t.getAttribute("data-k")===kind;
+      t.classList.toggle("on",on); t.setAttribute("aria-selected",String(on)); t.tabIndex=on?0:-1; });
+    list.setAttribute("aria-busy","true"); if(note) note.textContent=TREND_NOTE[kind]||"";
+    return fetchTrending(kind).then(function(got){ if(my!==gen) return;
+      var rows=trendRows(got.items,kind).rows.filter(hasDesc).slice(0,TREND_N); if(!rows.length) throw new Error("empty");
+      list.innerHTML=rows.map(trendRowHtml).join(""); list.setAttribute("aria-busy","false");
+      if(!reducedMotion()&&canAnimate()) enterFrom(list.children,{opacity:0,transform:"translateY(8px)"},{duration:.32,stagger:.035,easing:EASE_OUT});
+    }).catch(function(){ if(my!==gen) return; cur=""; list.setAttribute("aria-busy","false");
+      list.innerHTML='<li class="tr-empty" role="status">GitHub is not answering right now. Pick a list above to try again, or search for your idea.</li>'; }); }
+  list.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-explore]"); if(!b||window.__busy) return;
+    var repo=b.getAttribute("data-explore"); if(!validRepoName(repo)) return;
+    document.getElementById("like").value=""; setQuery(repo); run(); });
+  var tabs=box.querySelector(".tb-tabs");
+  tabs.addEventListener("click",function(e){ var t=e.target.closest&&e.target.closest(".tb-tab"); if(t) show(t.getAttribute("data-k")); });
+  tabs.addEventListener("keydown",function(e){ if(["ArrowLeft","ArrowRight","Home","End"].indexOf(e.key)<0) return;
+    var ts=[].slice.call(box.querySelectorAll(".tb-tab")), i=ts.indexOf(document.activeElement); if(i<0) return; e.preventDefault();
+    var n=ts[e.key==="Home"?0:e.key==="End"?ts.length-1:(i+(e.key==="ArrowRight"?1:ts.length-1))%ts.length]; n.focus(); show(n.getAttribute("data-k")); });
+  // asked for only when the list is close to the screen, so a visitor who searches straight away keeps the GitHub allowance
+  if(!window.IntersectionObserver){ show("rising"); return; }
+  var io=new IntersectionObserver(function(es){ if(!es[0].isIntersecting) return; io.disconnect(); show("rising"); },{rootMargin:"500px 0px"}); io.observe(box);
 }
-
-(function(){ var go=function(){ buildTrendCarousel(); };
-  if(window.requestIdleCallback) requestIdleCallback(go,{timeout:2500}); else setTimeout(go,800); })();
-// RS24 mobile order: what it does (demo) → search → trending. Below 1000px the home demo moves above the search box;
-// on wider screens it stays in the results column. Removed as soon as results replace the home screen.
-var DEMO_MQ=window.matchMedia?matchMedia("(max-width: 999px)"):null;
-function placeDemo(){
-  var ex=document.querySelector(".explain"), slot=document.getElementById("demoSlot"), out=document.getElementById("out");
-  if(!ex||!slot||!out) return;
-  var stage=document.getElementById("stageSlot");   // RS65: on wide screens the demo sits on the studio stage under the search
-  if(DEMO_MQ&&DEMO_MQ.matches){ if(ex.parentNode!==slot) slot.appendChild(ex); }
-  else if(stage){ if(ex.parentNode!==stage) stage.appendChild(ex); }
-  if(!stage && ex.parentNode!==out && !out.querySelector(".rcard, .group-h, .err")) out.appendChild(ex);
-  placeSearch();
-  [].forEach.call(ex.querySelectorAll(".demo-dot"),function(d){ d.tabIndex=(DEMO_MQ&&DEMO_MQ.matches)?-1:0; });   // search comes first for keyboards
-}
-// RS67 (owner pick, hero option A): on wide home screens the search bar sits under Leo's words, beside him. Results
-// (or a phone width) put it back under the stage. A focused search box keeps its focus through the move.
-function placeSearch(){ var q=document.getElementById("q"), s=q&&q.closest&&q.closest(".search"), stage=document.getElementById("stageSlot");
-  if(!s||!stage||!stage.parentNode) return;
-  var slot=stage.querySelector&&stage.querySelector(".st-search");
-  var home=!!slot && !document.body.classList.contains("has-results") && !(DEMO_MQ&&DEMO_MQ.matches);
-  var want=home?slot:stage.parentNode; if(s.parentNode===want) return;
-  var had=document.activeElement===q;
-  if(home) slot.appendChild(s); else stage.parentNode.insertBefore(s, stage.nextSibling);
-  if(had&&q.focus) try{ q.focus({preventScroll:true}); }catch(_){ q.focus(); } }
-if(DEMO_MQ){ try{ DEMO_MQ.addEventListener("change",placeDemo); }catch(e){ DEMO_MQ.addListener&&DEMO_MQ.addListener(placeDemo); } }
+buildTrendList();
 function showHome(){
-  var oldSlot=document.getElementById("demoSlot"); if(oldSlot&&oldSlot.firstChild){ stopDemo("heroDemo"); oldSlot.innerHTML=""; }
-  var out=document.getElementById("out");
-  stopDemo("heroDemo");   // clear any previous carousel before replacing it
-  // The walkthrough below the results is user-controlled; no autoplay typing or hero video.
-  out.innerHTML="";
-  placeSearch();
+  document.getElementById("out").innerHTML="";
   if(window.__resetPicks) window.__resetPicks();
-}
-// ---- RS61: home demo = the real product, live. A quick-pick search types itself, then Replore's real top results for
-// it land as cards (licence verdict pops, Explore buttons light in turn). RS92: the ASCII globe is gone (owner 2026-10-24).
-// The cards are what scout.py returned for these searches on 2026-10-23 (site keyword queries, fit ranking); they are
-// examples of the output, refreshed by hand, and say so. No network call, so the home screen costs no GitHub quota.
-var LIVE_DEMO=[   // RS67: the example searches Leo types into the search bar (no example cards any more)
-  {q:"a portfolio website with smooth scroll animations"},
-  {q:"a chatbot that answers questions from my PDFs, Python"},
-  {q:"dashboard to show my sales spreadsheet as charts"}];
-// RS92 (owner 2026-10-24): Leo's hero video. The intro plays once (his fly-in), then the idle clip loops, also during a
-// search. With these empty (Safari), the <video data-leo-intro data-leo-idle> slot stays hidden and Leo is the
-// leo-hero.webp still with the Web Animations fly-in and the CSS float. The old Leo art (sprites, peek clip) is retired.
-// Owner picked the Flow (Veo) clips 2026-10-24. Safari cannot play VP9 with alpha, so it keeps the CSS fly-in and the still.
-// WebKit cannot show VP9 alpha: desktop Safari, and every iOS browser (Chrome, Firefox, Edge on iPhone/iPad are WebKit
-// too; an iPad can report itself as a Mac, so a Mac with touch counts). They get the still (owner 2026-10-25: green box).
-var LEO_NOALPHA=/^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent||"")||/iPhone|iPad|iPod/.test(navigator.userAgent||"")||
-  (/Macintosh/.test(navigator.userAgent||"")&&(navigator.maxTouchPoints||0)>1);
-if(LEO_NOALPHA) document.documentElement.classList.add("leo-still");
-var LEO_VIDEO=LEO_NOALPHA?{intro:"", idle:""}:{intro:"", idle:"leo-idle.webm?v=1ca511a5c6"};   // owner 2026-10-25: no fly-in (it showed Leo far off with a trail, then turned away); he starts facing you
-function buildLiveDemo(host){
-  if(!host || host.dataset.built) return; host.dataset.built="1";
-  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
-  // RS92 (owner 2026-10-24): Leo is the left column's hero, on his own (the ASCII globe is gone). The Flow clips play
-  // where the browser can show alpha video: the intro once, then the idle loop, which keeps playing during a search.
-  // Safari (no VP9 alpha), reduced motion or a failed clip show the same Leo as a still (leo-hero.webp), with the
-  // fly-in and idle float where motion is allowed. Only one Leo ever shows. RS67: his words, the stage and the search
-  // bar sit beside him; the example search types itself into the bar's placeholder.
-  var STAGES="Searching|Ranking by fit|Licence check|Ready".split("|");
-  host.innerHTML='<div class="ld st">'+
-    '<div class="st-stage">'+
-      '<div class="st-pair" aria-hidden="true">'+
-        '<div class="st-fly"><div class="st-b"><img class="st-bot" src="leo-hero.webp?v=1ca927d5e6" alt="" width="560" height="530" decoding="async">'+   // RS92: .st-fly carries the fly-in, .st-b the idle float
-        '<video class="st-herovid" data-leo-intro="" data-leo-idle="" muted playsinline autoplay preload="none" poster="leo-hero.webp?v=1ca927d5e6" aria-hidden="true" hidden></video>'+   // RS92 hook, see LEO_VIDEO
-        '</div></div></div>'+
-      '<span class="leo-pill" aria-hidden="true"><i></i>Leo · <span data-hstat>Ready</span></span>'+   // RS92: the real stage (heroStage)
-    '</div>'+
-    '<div class="st-side">'+
-      '<p class="st-say"><b>Hello there!</b><em>I’m Leo.</em><span class="st-say-t">Tell me your idea. I’ll find free GitHub repos for it and help you plan.</span>'+
-        '<span class="st-pills" aria-hidden="true">'+STAGES.map(function(t){ return '<i>'+t+'</i>'; }).join("")+'</span></p>'+   // the search stages, as pills
-      '<div class="st-search"></div>'+   // RS67: placeSearch() moves the search bar here on wide home screens
-    '</div></div>';
-  var label=host.querySelector(".st-label"), bot=host.querySelector(".st-bot"), rail=[].slice.call(host.querySelectorAll(".st-pills i"));
-  var qin=document.getElementById("q");
-  var sb=bot&&bot.parentNode, say=host.querySelector(".st-say"), sayT=host.querySelector(".st-say-t"), SAY=sayT?sayT.textContent:"";
-  var sayTimer=0;
-  function speak(txt){ if(say&&say.classList) say.classList.add("on"); if(!sayT||sayT.textContent===txt) return;
-    if(reduce||!sayT.classList){ sayT.textContent=txt; return; }
-    sayT.classList.add("swap"); clearTimeout(sayTimer);   // RS69: his words fade out and back in, never jump
-    sayTimer=setTimeout(function(){ sayT.textContent=txt; sayT.classList.remove("swap"); }, 180); }
-  var started=false, greeted=false;
-  function startDemo(){ if(started) return; started=true; run(); }
-  function greet(){ if(greeted) return; greeted=true; speak(SAY); setTimeout(startDemo, 1500); }
-  var fly=host.querySelector(".st-fly"), hv=host.querySelector(".st-herovid");
-  function still(){   // the fallback: the same Leo as a still, flying in where motion is allowed
-    if(hv){ hv.hidden=true; try{ hv.removeAttribute("src"); if(hv.load) hv.load(); }catch(_){} }
-    if(sb&&sb.classList) sb.classList.remove("herovid");
-    if(fly&&fly.animate&&canAnimate()&&!reduce){ var landed=false, land=function(){ if(landed) return; landed=true; greet(); };
-      fly.animate([{transform:"translate3d(-100px,-60px,-500px) rotateY(-90deg) scale(.6)",opacity:0},
-        {transform:"translate3d(-15px,10px,-80px) rotateY(15deg) scale(.95)",opacity:1,offset:.7},
-        {transform:"translate3d(0px,0px,0px) rotateY(0deg) scale(1)",opacity:1}],{duration:1800,easing:"cubic-bezier(.2,.8,.25,1)"}).finished.then(land,land);
-      setTimeout(land, 2600); }
-    else greet(); }
-  if(hv&&hv.play&&sb&&sb.classList&&LEO_VIDEO.idle&&!reduce){   // RS92: the hero video (fly-in once, then the idle loop)
-    var failed=false, fail=function(){ if(failed) return; failed=true; still(); };
-    hv.setAttribute("data-leo-intro",LEO_VIDEO.intro); hv.setAttribute("data-leo-idle",LEO_VIDEO.idle); hv.hidden=false; sb.classList.add("herovid");
-    var toIdle=function(){ hv.removeEventListener("ended",toIdle); hv.loop=true; hv.src=LEO_VIDEO.idle; var q=hv.play(); if(q&&q.catch) q.catch(fail); greet(); };
-    hv.addEventListener("ended",toIdle); hv.addEventListener("error",fail);
-    if(LEO_VIDEO.intro){ hv.src=LEO_VIDEO.intro; var hp=hv.play(); if(hp&&hp.catch) hp.catch(fail); } else toIdle();
-    setTimeout(greet, 6000); }   // his words never wait on the clip
-  else still();
-  // typing: Leo pauses the example and answers you
-  if(qin&&qin.addEventListener){
-    qin.addEventListener("input",function(){ if(document.body.classList.contains("searching")) return;
-      if(qin.value.trim()){ paused=true; clear(); stage(-1,""); speak("Sounds good! Press Enter and I’ll go look."); }
-      else { speak(SAY); } });
-    qin.addEventListener("blur",function(){ if(!qin.value.trim()&&paused&&!document.body.classList.contains("searching")){ paused=false; speak(SAY); run(); } }); }
-  var timers=[], k=0, paused=false;
-  function later(f,ms){ timers.push(setTimeout(f,ms)); }
-  function clear(){ timers.forEach(clearTimeout); timers=[]; }
-  function stage(i, txt){ rail.forEach(function(li,j){ li.classList.toggle("on", j===i); }); if(label) label.textContent=txt||""; }
-  // RS67: the example search types itself into the search bar's placeholder (never over what a visitor typed)
-  var PH=(qin&&qin.getAttribute&&qin.getAttribute("placeholder"))||"What are you building?";
-  function ph(t){ if(!qin||qin.value||document.activeElement===qin) return; qin.setAttribute("placeholder",t); }
-  if(qin&&qin.addEventListener) qin.addEventListener("focus",function(){ qin.setAttribute("placeholder",PH); });
-  function run(){ clear(); if(paused||!host.isConnected||document.body.classList.contains("searching")) return;
-    var n=LIVE_DEMO.length, ex=LIVE_DEMO[((k%n)+n)%n]; k++;
-    stage(-1,"");
-    if(reduce){ stage(3,"Ready"); return; }
-    var step=Math.max(28,Math.min(55,1700/ex.q.length));
-    later(function(){ ph(""); }, 400);
-    for(var i=1;i<=ex.q.length;i++) (function(m){ later(function(){ ph(ex.q.slice(0,m)); }, 400+m*step); })(i);
-    var t0=400+ex.q.length*step+350;
-    later(function(){ stage(0,"Searching GitHub"); }, t0);
-    later(function(){ stage(1,"Ranking by fit"); }, t0+800);
-    later(function(){ stage(2,"Licence check"); }, t0+1450);
-    later(function(){ stage(3,"Ready"); }, t0+2100);
-    later(function(){ ph(PH); stage(-1,""); }, t0+5600);
-    later(run, t0+7400); }
-  // RS65: a real search takes over the stage: his words and the rail follow it (RS92: the idle clip keeps playing)
-  var busy=false;
-  function onSearch(){ var on=document.body.classList.contains("searching");
-    if(on&&!busy){ busy=true; clear(); var qv=document.getElementById("q");
-      if(qv) qv.setAttribute("placeholder",PH); stage(0,"Searching GitHub"); speak("On it! Searching GitHub for you…");
-      later(function(){ stage(1,"Ranking by fit"); }, 1400); later(function(){ stage(2,"Licence check"); }, 2800); }
-    else if(!on&&busy){ busy=false; speak(SAY); if(!document.body.classList.contains("has-results")&&host.isConnected){ paused=false; run(); } } }
-  if(window.MutationObserver) new MutationObserver(onSearch).observe(document.body,{attributes:true,attributeFilter:["class"]});
-  host.__stopDemo=function(){ paused=true; clear(); if(qin&&!qin.value) qin.setAttribute("placeholder",PH); };
-  host.__playDemo=function(){ if(paused){ paused=false; run(); } };
 }
 // remember the last results so a page refresh brings them back (cached locally, no new API call)
 // RS89: Leo, Pro window. Hidden (button and window) until the owner sets PRO_URL (a Stripe Payment Link) in pro-core.js.
 (function(){ if(typeof location==="undefined" || typeof proMount!=="function" || !proUrlOk(PRO_URL, location.hostname)) return;
   document.querySelectorAll(".pro-el").forEach(function(el){ el.hidden=false; });
-  proMount("pro", location.hostname);
-  document.getElementById("proBtn").addEventListener("click",function(){ proView("pro"); openModal("proModal"); });
 })();
-var LAST="findrepo_last", CACHE_V="16";   // 16: compact card + filter panel (RS67); 15: card A (RS63); 14: one filter row, no "All" chip (RS29d); 13: cards carry the trust row (RS53); 12: Wiki (DeepWiki) Explore button; 11: cards carry Explore links (RS51); 10: no inline onclick (RS49)  // bump when saved markup changes, so stale caches are dropped
+var LAST="findrepo_last", CACHE_V="17";   // 17: Leo's starting point, parts and row list (RS103);   // 16: compact card + filter panel (RS67); 15: card A (RS63); 14: one filter row, no "All" chip (RS29d); 13: cards carry the trust row (RS53); 12: Wiki (DeepWiki) Explore button; 11: cards carry Explore links (RS51); 10: no inline onclick (RS49)  // bump when saved markup changes, so stale caches are dropped
 // RS43 A: the visitor's own last 10 searches for 1 hour, in their browser only. Pure functions (tested) + thin wrappers.
 var RECENT="replore_recent", RECENT_TTL_MS=3600000, RECENT_MAX=10;
 function recentKey(f){ return JSON.stringify([String(f.q||"").trim().toLowerCase().replace(/\s+/g," "), f.platform||"", String(f.minstars||""),
@@ -2124,9 +1692,8 @@ function recentFields(){ return { q:document.getElementById("q").value, platform
   stack:document.getElementById("stack").value, like:(document.getElementById("like")||{}).value||"" }; }
 // strip any inline opacity/transform the animation left on cards, so the cache never stores invisible cards
 function cleanCards(root){ var c=root.querySelectorAll(".rcard"); for(var i=0;i<c.length;i++){ c[i].style.opacity=""; c[i].style.transform=""; } }
-// RS47: saved HTML comes from a copy, so a half-rolled odometer is saved as its plain number and the live one keeps rolling
-function snapHtml(root){ var c=root.cloneNode(true), o=c.querySelectorAll('.cnt[data-odo="1"]');
-  for(var j=0;j<o.length;j++){ o[j].textContent=o[j].getAttribute("aria-label")||o[j].textContent; o[j].removeAttribute("data-odo"); }
+// RS53d, RS82: the saved copy never holds an open trust panel or a trust order
+function snapHtml(root){ var c=root.cloneNode(true);
   var tg=c.querySelector&&c.querySelector(".grid");   // RS82: a saved copy is always in fit order, without trust lines
   if(tg){ orderGrid(tg,"fit"); [].forEach.call(c.querySelectorAll(".rc-trust"),function(x){ x.remove(); });
     var tn=c.querySelector("#resTrustNote"); if(tn){ tn.hidden=true; tn.textContent=""; } }
@@ -2177,80 +1744,19 @@ function syncClearQ(){ var x=document.getElementById("clearQ"); if(!x) return;
     || document.querySelector("#out .rcard, #out .group-h, #out .err"));   // results on screen also count
   // RS24: with results on a single-column screen, fold the intro so the search bar sits right above the matches
   document.body.classList.toggle("has-results", !!document.querySelector("#out .rcard, #out .group-h, #out .err"));   // RS77: an error counts as a result
-  document.body.classList.toggle("view-trending", !!document.querySelector("#out .trend-tabs"));   // RS35: no Rising twice
-  var ds=document.getElementById("demoSlot");   // RS24: a demo moved above the search goes once results show
-  if(ds && ds.firstChild && document.querySelector("#out .rcard, #out .group-h, #out .err")){ stopDemo("heroDemo"); ds.innerHTML=""; }
-  placeSearch(); }
+  document.body.classList.toggle("view-trending", !!document.querySelector("#out .trend-tabs")); }
 (function(){ var brand=document.getElementById("brandHome"), x=document.getElementById("clearQ");
   if(brand){ brand.addEventListener("click",resetAll);
     brand.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); resetAll(); } }); }
   if(x) x.addEventListener("click",resetAll);
   ["q","like"].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener("input",syncClearQ); });
 })();
-document.getElementById("tourBtn").addEventListener("click",function(){ openModal("howModal"); });
-// RS92 (owner 2026-10-24): the hero backdrop is one layer under everything in the band (the CSS grid and colour fields
-// are .hero::after). This canvas adds the data particles (1-2px, mostly cyan, some neon; dense on Leo's side, thinning
-// toward the console so text stays readable) and faint code-rain columns at the far edges only. DPR-aware, resizes with
-// the hero, redraws at most ~30 fps, pauses off screen or in a hidden tab, and draws one still frame under reduced motion.
-var HERO_RAIN=["{ }","</>","=>","import","git push","npm i","stars","MIT","fork","pull","diff","const","README","async","fetch","main","clone","v1.2"];
-function startHeroFx(canvas){
-  if(!canvas||!canvas.getContext||canvas.__fx) return; var g=canvas.getContext("2d"); if(!g) return; canvas.__fx=1;
-  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
-  var W=0,H=0,dpr=1,pts=[],cols=[],raf=0,last=0,visible=true,rainY=0;
-  function dark(){ return (getComputedStyle(document.documentElement).getPropertyValue("--hero-band")||"").trim().toLowerCase()==="#070b14"; }
-  function rnd(a,b){ return a+Math.random()*(b-a); }
-  function build(){ var r=canvas.getBoundingClientRect(); W=Math.round(r.width); H=Math.round(r.height); if(!W||!H) return;
-    dpr=Math.min(window.devicePixelRatio||1,2); canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
-    var wide=W>=1000, n=Math.min(wide?520:160, Math.round(W*H/(wide?2600:5200))); pts=[];
-    for(var i=0;i<n;i++){ var x=wide?W*Math.pow(Math.random(),1.7):W*Math.random();   // wide: denser on Leo's (left) side
-      pts.push({x:x,y:Math.random()*H,r:Math.random()<.75?1:1.8,a:rnd(.15,.65),v:Math.random()<.22,vy:-rnd(.04,.16),vx:rnd(-.03,.03)}); }
-    cols=[]; if(W>=700){ cols.push({x:10,al:"left",off:0,sp:.22}); cols.push({x:W-10,al:"right",off:7,sp:.28}); } }   // one column per far edge, never behind text
-  function fade(x){ if(W<1000) return .55; var t=(x/W-.42)/.3; t=t<0?0:t>1?1:t; return 1-.8*t*t*(3-2*t); }   // thin toward the console
-  function draw(){ if(!W||!H) return; var d=dark(); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
-    for(var i=0;i<pts.length;i++){ var p=pts[i], a=p.a*fade(p.x)*(d?1:.12);
-      g.globalAlpha=a; g.fillStyle=d?(p.v?"#00f0ff":"#00f0ff"):"#475569"; g.fillRect(p.x,p.y,p.r,p.r); }
-    if(cols.length){ g.font="500 12px "+(getComputedStyle(document.documentElement).getPropertyValue("--f-mono")||"monospace"); 
-      g.fillStyle=d?"#00f0ff":"#475569"; g.globalAlpha=d?.05:.045;
-      cols.forEach(function(c){ g.textAlign=c.al; var step=26, start=((rainY*c.sp+c.off)%step)-step;
-        for(var y=start, k=0; y<H+step; y+=step, k++){ g.fillText(HERO_RAIN[(k+Math.floor((rainY*c.sp+c.off)/step)+c.off)%HERO_RAIN.length], c.x, y); } }); }
-    g.globalAlpha=1; }
-  function tick(now){ raf=requestAnimationFrame(tick); if(!visible||document.hidden||!canvas.isConnected) return; if(now-last<33) return; last=now;
-    for(var i=0;i<pts.length;i++){ var p=pts[i]; p.y+=p.vy; p.x+=p.vx; if(p.y<-2) p.y=H+2; if(p.x<-2) p.x=W+2; if(p.x>W+2) p.x=-2; }
-    rainY+=1; draw(); }
-  build(); draw();
-  if(window.ResizeObserver) new ResizeObserver(function(){ build(); draw(); }).observe(canvas);
-  if(window.MutationObserver) new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-  try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw); }catch(_){}
-  if(reduce) return;   // one still frame
-  if(window.IntersectionObserver) new IntersectionObserver(function(es){ visible=es[0].isIntersecting; }).observe(canvas);
-  raf=requestAnimationFrame(tick);
-}
-(function(){ var c=document.getElementById("heroFx"); if(c&&c.offsetParent&&c.getContext&&window.requestAnimationFrame) startHeroFx(c); })();
-// RS92: the search shortcut (Ctrl/Cmd+K; the header button is gone, owner 2026-10-25), the console's Match a PRD and Find similar chips (the same
-// actions as in Filters), the Tour frame's real duration, and the status bar, which shows only the real search stage
+// RS92: the search shortcut (Ctrl/Cmd+K)
 (function(){
-  var mac=/Mac|iPhone|iPad/.test((typeof navigator!=="undefined"&&navigator.platform)||"");
-  if(mac) document.querySelectorAll(".kbd-k").forEach(function(k){ k.textContent="⌘K"; });
   function focusQ(){ var q=document.getElementById("q"); if(!q||!q.focus) return; try{ q.focus({preventScroll:true}); }catch(_){ q.focus(); }
     if(q.getBoundingClientRect&&!inView(q)&&q.scrollIntoView) q.scrollIntoView({block:"center"}); }
   document.addEventListener("keydown",function(e){ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==="k"||e.key==="K")){ e.preventDefault(); closeModals(); focusQ(); } });
-  var lk=document.getElementById("vbLike"); if(lk) lk.addEventListener("click",function(){ openModal("likeModal"); });
-  var pr=document.getElementById("vbPrd");
-  if(pr) pr.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); document.getElementById("prd").click(); } });
-  var tv=document.getElementById("tourVideo"), tm=document.getElementById("tourMeta");
-  if(tv&&tm) tv.addEventListener("loadedmetadata",function(){ var d=Math.round(tv.duration||0);
-    if(d>0&&isFinite(d)) tm.textContent="Explainer · "+Math.floor(d/60)+":"+String(d%60).padStart(2,"0"); });
-  if(!document.body||!window.MutationObserver) return;
-  function heroStage(){ var t, b=document.body.classList, busy=b.contains("searching");
-    if(busy){ var x=document.querySelector("#status .think-txt"), s=x?x.textContent:""; t=/fit|meaning/i.test(s)?"Ranking by fit":"Searching GitHub"; }
-    else { var n=document.querySelectorAll("#out .rcard").length; t=n?n+" result"+(n===1?"":"s"):"Ready"; }
-    document.querySelectorAll("[data-hstat]").forEach(function(el){ if(el.textContent!==t) el.textContent=t;
-      var pill=el.closest&&el.closest(".hs-pill, .leo-pill"); if(pill) pill.classList.toggle("busy",busy); }); }
-  var mo=new MutationObserver(heroStage), st=document.getElementById("status"), out=document.getElementById("out");
-  mo.observe(document.body,{attributes:true,attributeFilter:["class"]});
-  if(st) mo.observe(st,{childList:true,subtree:true,characterData:true});
-  if(out) mo.observe(out,{childList:true});
-  heroStage();
+  window.__focusQ=focusQ;
 })();
 
 // mobile menu: the menu button toggles the nav dropdown; close on pick or outside click
@@ -2265,68 +1771,10 @@ function startHeroFx(canvas){
   document.addEventListener("keydown",function(e){ if(e.key==="Escape") close(); });
 })();
 
-// typewriter headline (desktop + mobile); full text stays for no-JS / reduced motion
-
-// RS24: dark only, so there is no theme toggle (web/theme.js sets data-theme="dark").
-
-
-// RS47 motion kit (owner request 2026-10-15): hero lines rise out of masks, magnetic buttons with rolling labels.
-// Skipped under reduced motion; the magnet only with a mouse (fine pointer).
+// RS101: Lenis gives wheel and trackpad scrolling a soft glide (touch keeps the phone's own scroll). Windows, drawers and
+// inner panels scroll natively. Nothing runs under reduced motion, and the page works the same if the file is missing.
 (function(){
-  var G=canAnimate(), reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
-  var fine=window.matchMedia&&matchMedia("(hover:hover) and (pointer:fine)").matches;
-  // rolling label for the top-bar pills: the text part only (icons stay put)
-  document.querySelectorAll(".nav .nav-btn").forEach(function(b){ b.setAttribute("data-magnet","");
-    var t=null; for(var i=b.childNodes.length-1;i>=0;i--){ if(b.childNodes[i].nodeType===3 && b.childNodes[i].textContent.trim()){ t=b.childNodes[i]; break; } }
-    if(!t) return; var label=t.textContent.trim(), r=document.createElement("span"); r.className="roll";
-    r.innerHTML='<span></span><span aria-hidden="true"></span>'; r.firstChild.textContent=label; r.lastChild.textContent=label;
-    b.replaceChild(r,t); });
-  if(!G||reduce) return;
-  // RS65: the title reveals word by word, each word sharpening from a soft blur (the h2 keeps its aria-label)
-  var lines=document.querySelectorAll("#heroTitle .in"), words=[];
-  [].forEach.call(lines,function(ln){ var parts=ln.textContent.split(" ");
-    ln.textContent=""; parts.forEach(function(w,i){ var sp=document.createElement("span"); sp.className="hw"; sp.textContent=w;
-      ln.appendChild(sp); words.push(sp); if(i<parts.length-1) ln.appendChild(document.createTextNode(" ")); }); });
-  enterFrom(words,{opacity:0,transform:"translateY(8px)"},{duration:.2,easing:EASE_P2O,stagger:.015,delay:0});
-  if(!fine) return;
-  // RS91: the magnet moves the CSS `translate` property (separate from `transform`, which hover styles own) through a
-  // short transition with a springy overshoot curve; each pointermove simply retargets it.
-  document.querySelectorAll("[data-magnet]").forEach(function(el){
-    el.style.transition=(el.style.transition?el.style.transition+",":"")+"translate .9s cubic-bezier(.34,1.56,.64,1)";
-    el.addEventListener("pointermove",function(e){ var b=el.getBoundingClientRect();
-      el.style.translate=((e.clientX-(b.left+b.width/2))*.35).toFixed(1)+"px "+((e.clientY-(b.top+b.height/2))*.35).toFixed(1)+"px"; });
-    el.addEventListener("pointerleave",function(){ el.style.translate="0px 0px"; }); });
-}());
-
-// RS101 (owner 2026-10-25: "butter smooth motion", "where is our butter smooth motion?"): Lenis gives wheel and
-// trackpad scrolling the weighted glide (touch keeps the phone's own scroll); windows, drawers and inner panels scroll
-// natively. Motion's inView gives each home section a spring rise the first time it scrolls in (transform and opacity).
-// Nothing runs under reduced motion; if a library file is missing the page behaves exactly as before.
-(function(){
-  if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-  if(window.Lenis){ try{ window.__lenis=new Lenis({autoRaf:true,lerp:0.09,wheelMultiplier:1,smoothWheel:true,allowNestedScroll:true,
-      prevent:function(n){ return !!(n&&n.closest&&n.closest(".modal,.rc-drawer,.prd-bar,[data-lenis-prevent]")); }}); }catch(_){ window.__lenis=null; } }
-  var M=window.Motion; if(!M||!M.inView||!M.animate) return;
-  ["#trendCar"].forEach(function(sel){ var el=document.querySelector(sel); if(!el) return;
-    var r=el.getBoundingClientRect(); if(r.top<(window.innerHeight||800)&&!el.hidden) return;   // already on screen: leave it
-    el.style.opacity="0"; el.style.transform="translateY(28px)";
-    M.inView(el,function(){ M.animate(el,{opacity:[0,1],transform:["translateY(28px)","translateY(0px)"]},{type:"spring",bounce:0.12,visualDuration:0.55})
-      .then(function(){ el.style.transform=""; },function(){ el.style.opacity=""; el.style.transform=""; }); },{amount:0.15});   // once
-  });
+  if(reducedMotion()||!window.Lenis) return;
+  try{ window.__lenis=new Lenis({autoRaf:true,lerp:0.12,wheelMultiplier:1,smoothWheel:true,allowNestedScroll:true,
+    prevent:function(n){ return !!(n&&n.closest&&n.closest(".modal,.rc-drawer,[data-lenis-prevent]")); }}); }catch(_){ window.__lenis=null; }
 })();
-
-// owner 2026-10-25: on phones the quick prompts nudge once when they first come into view, so the sideways row reads as
-// scrollable (scrolls 48px and back; nothing under reduced motion or on wide screens)
-(function(){ var row=document.getElementById("quickpicks"); if(!row||!window.IntersectionObserver) return;
-  if(window.matchMedia&&(matchMedia("(prefers-reduced-motion:reduce)").matches||!matchMedia("(max-width:999px)").matches)) return;
-  var io=new IntersectionObserver(function(es){ if(!es[0].isIntersecting) return; io.disconnect();
-    if(row.scrollWidth<=row.clientWidth+8||row.scrollLeft>0) return;
-    setTimeout(function(){ try{ row.scrollTo({left:48,behavior:"smooth"}); setTimeout(function(){ row.scrollTo({left:0,behavior:"smooth"}); },650); }catch(_){} },500); },{threshold:.6});
-  io.observe(row); })();
-// hero entrance
-(function(){
-  var G=canAnimate(), reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
-  if(!G||reduce) return;
-  enterFrom(document.querySelectorAll(".topbar, .sub, .vibebar, .modes"),{opacity:0,translate:"0px 16px"},{duration:.5,stagger:.07,easing:EASE_P3O});
-  enterFrom(document.querySelectorAll(".quickpicks .chip"),{opacity:0,translate:"0px 8px"},{duration:.4,stagger:.03,delay:.3,easing:EASE_P2O});
-}());

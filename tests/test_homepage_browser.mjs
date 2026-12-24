@@ -1,6 +1,6 @@
-// Optional browser regression suite. Install QA-only tooling with:
-// npm install --prefix .qa --no-save --package-lock=false playwright
-// Uses installed Chrome, real public GitHub search, and no paid provider calls.
+// Optional browser regression suite for the RS103 page. Fixture data only: no GitHub, AI or payment call leaves the machine.
+//   npm install --prefix .qa --no-save --package-lock=false playwright   (or set PLAYWRIGHT_PATH to an installed copy)
+//   node tests/test_homepage_browser.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,208 +8,80 @@ import http from 'node:http';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 const require=createRequire(import.meta.url);
-const {chromium}=require('../.qa/node_modules/playwright');
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const web=path.join(root,'web');
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg'};
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||'../.qa/node_modules/playwright');
+const web=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','web');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json'};
+const headers=fs.readFileSync(path.join(web,'_headers'),'utf8').match(/Content-Security-Policy: (.*)/)[1].trim();
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost');
-  if(url.pathname.startsWith('/api/')){res.writeHead(503,{'Content-Type':'application/json'});res.end('{"error":"qa_provider_disabled"}');return;}
-  let file=path.resolve(web,'.'+decodeURIComponent(url.pathname));
-  if(file===web) file=path.join(web,'index.html');
-  if(!path.extname(file)) file+='.html';
+  if(url.pathname.startsWith('/api/')){res.writeHead(503,{'Content-Type':'application/json'});res.end('{"error":"qa_off"}');return;}
+  let file=path.resolve(web,'.'+decodeURIComponent(url.pathname)); if(file===web) file=path.join(web,'index.html'); if(!path.extname(file)) file+='.html';
   if(!file.startsWith(web+path.sep)||!fs.existsSync(file)){res.writeHead(404);res.end();return;}
-  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
+  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Content-Security-Policy':headers});fs.createReadStream(file).pipe(res);
 });
-await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const base=`http://127.0.0.1:${server.address().port}`;
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
-const errors=[];
-const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
-const page=await context.newPage();
-page.on('pageerror',error=>errors.push(error.message));
-let searches=0,disabledRelevanceRequests=0;
-page.on('request',req=>{if(req.url().includes('api.github.com/search/repositories')) searches++;if(req.url().includes('/api/relevance')&&req.method()==='POST') disabledRelevanceRequests++;});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base=`http://127.0.0.1:${server.address().port}`, day=n=>new Date(Date.now()-n*864e5).toISOString();
+const repo=(full_name,stars,spdx,description,o={})=>({full_name,html_url:'https://github.com/'+full_name,description,stargazers_count:stars,forks_count:9,license:spdx&&{spdx_id:spdx},pushed_at:day(3),created_at:day(9),topics:[],language:'TypeScript',fork:false,archived:false,disabled:false,...o});
+const ROWS={
+  invoicing:[repo('big/ledger',15000,'AGPL-3.0','Invoicing and time tracking'),repo('x/awesome-invoicing',9000,'MIT','Awesome invoicing list'),repo('small/billr',160,'MIT','Self-hosted invoicing with online payments')],
+  'stripe payments':[repo('pay/checkout',1400,'MIT','Stripe payments sample')],
+  login:[repo('auth/login-kit',900,'GPL-3.0','Login for web apps')]};
+const killer=setTimeout(()=>{console.error('browser test timed out');process.exit(1);},70000);
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
+const errors=[]; let calls=0, mode='ok';
+async function open(o){ const c=await browser.newContext({reducedMotion:'reduce',...o}), p=await c.newPage();
+  p.on('pageerror',e=>errors.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/50[34]|403/.test(m.text())) errors.push(m.text());});
+  await p.route(u=>u.hostname!=='127.0.0.1',route=>{ const u=new URL(route.request().url());
+    if(u.hostname!=='api.github.com') return route.abort();
+    calls++; if(mode==='limit') return route.fulfill({status:403,headers:{'access-control-allow-origin':'*'},body:'{}'});
+    const q=u.searchParams.get('q')||'', k=Object.keys(ROWS).find(x=>q.startsWith(x+' ')||q===x);
+    const items=/created:|stars:>1|forks:>/.test(q)?Array.from({length:8},(_,i)=>repo('t/r'+i,60000-i*900,i%2?'MIT':'GPL-3.0','Trending repo '+i)):(ROWS[k]||[]);
+    return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify({items})}); });
+  await p.goto(base); return p; }
 try{
-  await page.clock.install();
-  await page.goto(base);
-  await page.locator('#quickpicks .chip').first().waitFor();
-  assert.equal(await page.locator('#quickpicks .chip').count(),3);
-  await page.locator('#trendCar').waitFor({state:'visible',timeout:30000});
-  await page.waitForFunction(()=>document.getElementById('tcarTrack').getAttribute('aria-busy')==='false');
-  const trend=page.locator('#tcarTrack');
-  const active=()=>page.locator('#tcarTrack .td-card[data-pos="0"]');
-  assert.equal(await trend.locator('.td-card').count(),6,'six real cached repositories');
-  assert.equal(await page.locator('#tcPlay').isVisible(),false,'reduced motion disables auto-advance');
-  await page.evaluate(()=>{window.__qaTrendNodes=Array.from(document.querySelectorAll('#tcarTrack .td-card'));});
-  const navRequests=searches, initialSlide=await active().getAttribute('data-k');
-  const deckHeight=await trend.evaluate(e=>e.getBoundingClientRect().height);
-  await page.locator('#tcNext').click();
-  assert.notEqual(await active().getAttribute('data-k'),initialSlide);
-  await page.locator('#tcPrev').click();
-  assert.equal(await active().getAttribute('data-k'),initialSlide);
-  await page.locator('.coverflow-next').click();
-  assert.notEqual(await active().getAttribute('data-k'),initialSlide,'clickable side slide');
-  await trend.focus();await trend.press('ArrowLeft');
-  assert.equal(await active().getAttribute('data-k'),initialSlide,'keyboard previous');
-  await page.locator('#tcDots .tc-dot').nth(4).click();
-  assert.equal(await active().getAttribute('data-k'),'4','pagination chooses existing slide');
-  assert.equal(await trend.evaluate(e=>e.getBoundingClientRect().height),deckHeight,'navigation preserves height');
-  assert.equal(await page.evaluate(()=>window.__qaTrendNodes.every(n=>n.isConnected&&n.parentElement.id==='tcarTrack')),true,'slides are never regenerated');
-  assert.equal(searches,navRequests,'navigation must not refetch data');
-  assert.equal(await trend.locator('.td-card:not([inert])').count(),1,'only active links participate in keyboard navigation');
-  await page.locator('#trendCar').screenshot({path:path.join(root,'.qa','coverflow-desktop.png')});
-  // Drag and mobile geometry use the same repository nodes and do not change height.
-  await page.setViewportSize({width:390,height:844});
-  await trend.scrollIntoViewIfNeeded();
-  const mobileSlide=await active().getAttribute('data-k');
-  const rect=await active().boundingBox();
-  await page.mouse.move(rect.x+rect.width*.7,rect.y+rect.height*.4);
-  await page.mouse.down();await page.mouse.move(rect.x+rect.width*.2,rect.y+rect.height*.4,{steps:8});await page.mouse.up();
-  assert.notEqual(await active().getAttribute('data-k'),mobileSlide,'drag advances');
-  const touch=await context.newCDPSession(page);
-  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
-  const touchRect=await active().boundingBox(),touchSlide=await active().getAttribute('data-k');
-  const touchY=touchRect.y+touchRect.height*.4;
-  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:touchRect.x+touchRect.width*.75,y:touchY}]});
-  await page.clock.runFor(32);
-  for(let step=1;step<=8;step++){
-    await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:touchRect.x+touchRect.width*(.75-step*.065),y:touchY}]});
-    await page.clock.runFor(32);
-  }
-  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await page.clock.runFor(32);
-  assert.notEqual(await active().getAttribute('data-k'),touchSlide,'touch swipe advances');
-  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:false});await touch.detach();
-  await page.locator('#trendCar').screenshot({path:path.join(root,'.qa','coverflow-mobile.png')});
-  assert.equal(await active().locator('.td-m').count(),3,'stars, forks and activity remain present on mobile');
-  await page.setViewportSize({width:1440,height:1000});
-  await trend.focus();await trend.press('Home');
-  assert.equal(await active().getAttribute('data-k'),'0');
-  await trend.press('End');assert.equal(await active().getAttribute('data-k'),'5');
-  // Sorts fetch once each and returning to a cached list does not request data again.
-  await page.locator('.tb-tab[data-k="stars"]').click();
-  await page.waitForFunction(()=>document.getElementById('tcarTrack').getAttribute('aria-busy')==='false');
-  assert.equal(await trend.locator('.td-card').count(),6);
-  await page.locator('.tb-tab[data-k="forks"]').click();
-  await page.waitForFunction(()=>document.getElementById('tcarTrack').getAttribute('aria-busy')==='false');
-  assert.equal(await trend.locator('.td-card').count(),6);
-  const sortRequests=searches;
-  await page.locator('.tb-tab[data-k="rising"]').click();
-  await page.waitForFunction(()=>document.getElementById('tcarTrack').getAttribute('aria-busy')==='false');
-  assert.equal(searches,sortRequests,'sort cache is reused');
-  assert.deepEqual(await active().locator('.td-tools a').allTextContents(),['Diagram','Wiki','Code']);
-  for(const link of await active().locator('.td-tools a').all())assert.match(await link.getAttribute('href'),/^https:\/\//);
-  // Opt-in autoplay: run a controlled clock over the real browser event handlers.
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  assert.equal(await page.locator('#tcPlay').getAttribute('aria-pressed'),'true','autoplay defaults off after user interactions');
-  await trend.scrollIntoViewIfNeeded();
-  await page.locator('#tcPlay').click();
-  await page.mouse.move(5,5);
-  await page.locator('#q').evaluate(e=>e.focus({preventScroll:true}));
-  await page.clock.runFor(150);
-  const autoSlide=await active().getAttribute('data-k');
-  await page.clock.fastForward(6500);
-  assert.notEqual(await active().getAttribute('data-k'),autoSlide,'opt-in visible autoplay advances');
-  await active().hover();const hoverSlide=await active().getAttribute('data-k');
-  await page.clock.fastForward(6500);assert.equal(await active().getAttribute('data-k'),hoverSlide,'hover pauses autoplay');
-  await page.mouse.move(5,5);await trend.focus();const focusSlide=await active().getAttribute('data-k');
-  await page.clock.fastForward(6500);assert.equal(await active().getAttribute('data-k'),focusSlide,'focus pauses autoplay');
-  await page.locator('#q').evaluate(e=>e.focus({preventScroll:true}));
-  await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
-  await page.clock.runFor(150);const offscreenSlide=await active().getAttribute('data-k');
-  await page.clock.fastForward(6500);assert.equal(await active().getAttribute('data-k'),offscreenSlide,'offscreen pauses autoplay');
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.clock.runFor(150);
-  assert.equal(await page.locator('#tcPlay').isVisible(),false);
-  console.log('coverflow controls, drag, stable height, data identity and reduced motion passed');
-  const before=searches;
-  await page.locator('#quickpicks .chip').nth(1).click();
-  assert.equal(await page.locator('#q').inputValue(),'Find a React admin dashboard starter');
-  assert.equal(searches,before,'example must not submit a search');
-  await page.locator('#journey-repos').click();
-  assert.match(await page.locator('#journey-heading').innerText(),/trade-offs/);
-  await page.locator('#journey-repos').press('ArrowRight');
-  assert.equal(await page.locator('#journey-plan').getAttribute('aria-selected'),'true');
-  await page.locator('#journey-plan').press('Home');
-  assert.equal(await page.locator('#journey-idea').getAttribute('aria-selected'),'true');
-  await page.screenshot({path:path.join(root,'.qa','homepage-desktop.png'),fullPage:true});
-  for(const width of [390,768,1440]){
-    await page.setViewportSize({width,height:900});
-    const overflow=await page.evaluate(()=>Array.from(document.querySelectorAll('body *')).filter(e=>{const b=e.getBoundingClientRect();return b.width&&b.right>innerWidth+1&&!e.closest('.comparison-scroll,.tdeck,.modal,.rc-drawer');}).slice(0,12).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right})));
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`page overflow at ${width}: ${JSON.stringify(overflow)}`);
-    assert.equal(await page.locator('#go').isVisible(),true);
-    assert.equal(await page.locator('.hero .sub').isVisible(),true);
-    if(width===390) await page.screenshot({path:path.join(root,'.qa','homepage-mobile.png'),fullPage:true});
-  }
-  await page.setViewportSize({width:1440,height:1000});
-  // Submit to the real public GitHub API. No hard-coded successful search data.
-  await page.locator('#go').click();
-  await page.waitForFunction(()=>!window.__busy,{},{timeout:60000});
-  const cards=page.locator('#out .rcard');
-  assert.ok(await cards.count()>0,'real GitHub search returned no cards: '+await page.locator('#out').innerText());
-  const realSearchCards=await cards.count();
-  const firstName=await cards.first().locator('.pick-cb').getAttribute('data-name');
-  assert.match(await cards.first().locator('.rc-gh-direct').getAttribute('href'),/^https:\/\/github.com\//);
-  await page.setViewportSize({width:390,height:844});
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile results overflow');
-  await cards.first().locator('.rc-bm').click();
-  assert.equal(await cards.first().locator('.pick-cb').isChecked(),true);
-  assert.match(await page.locator('#prdCount').innerText(),/1 repo/);
-  await page.locator('#prdGo').click();
-  await page.locator('#prdModal').waitFor({state:'visible'});
-  assert.ok((await page.locator('#prdPrompt').innerText()).includes(firstName));
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile plan overflow');
-  await page.keyboard.press('Escape');
-  await page.setViewportSize({width:1440,height:1000});
-  await page.reload();
-  await page.locator('#out .rcard').first().waitFor();
-  // Restoring the results must still permit selecting and generating a prompt.
-  if(!await page.locator('#out .pick-cb').first().isChecked()) await page.locator('#out .rc-bm').first().click();
-  await page.locator('#prdGo').click();
-  assert.ok((await page.locator('#prdPrompt').innerText()).includes(firstName));
-  await page.keyboard.press('Escape');
-  await page.screenshot({path:path.join(root,'.qa','search-results.png'),fullPage:true});
-  // Failures use intercepted HTTP responses, never invented successful results.
-  await page.route('https://api.github.com/**',route=>route.fulfill({status:403,contentType:'application/json',body:'{"message":"API rate limit exceeded"}'}));
-  await page.locator('#q').fill('self hosted analytics');
-  await page.locator('#go').click();
-  await page.waitForFunction(()=>!window.__busy,{},{timeout:60000});
-  assert.ok(await page.locator('#out .err').count()>0,'rate limit must be visible');
-  assert.equal(await page.locator('#go').isEnabled(),true);
-  await page.locator('#brandHome').click();
-  await page.locator('[data-home-open="pluginBtn"]').first().click();
-  await page.locator('#pluginModal').waitFor({state:'visible'});
-  assert.equal(await page.locator('#pluginModal').evaluate(e=>e.parentElement.tagName),'BODY','dialogs must not nest inside Pro');
-  await page.keyboard.press('Escape');
-  await page.locator('[data-home-open="launchBtn"]').click();
-  await page.locator('#launchModal').waitFor({state:'visible'});
-  await page.keyboard.press('Escape');
-  await page.locator('#optsBtn').click();
-  await page.locator('#stackInput').waitFor({state:'visible'});
-  await page.keyboard.press('Escape');
-  const explored=await active().locator('[data-explore]').getAttribute('data-explore');
-  await active().locator('[data-explore]').click();
-  await page.waitForFunction(()=>!window.__busy,{},{timeout:60000});
-  assert.equal(await page.locator('#q').inputValue(),explored,'Explore invokes existing similar-repository search');
-  assert.ok(await page.locator('#out .err').count()>0,'Explore preserves API failure handling');
-  await page.locator('#brandHome').click();
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.reload();
-  await page.locator('#quickpicks .chip').first().waitFor();
-  assert.equal(await page.locator('#go').isVisible(),true);
-  const emptyContext=await browser.newContext({reducedMotion:'reduce'});
-  const emptyPage=await emptyContext.newPage();
-  let failureMode='empty';
-  await emptyPage.route('https://api.github.com/**',route=>route.fulfill({status:failureMode==='empty'?200:403,contentType:'application/json',body:failureMode==='empty'?'{"items":[],"total_count":0}':'{"message":"API rate limit exceeded"}'}));
-  await emptyPage.goto(base);
-  await emptyPage.locator('#trendCar .trend-unavailable').waitFor();
-  assert.match(await emptyPage.locator('#trendCar .trend-unavailable').innerText(),/No repositories matched/);
-  assert.equal(await emptyPage.locator('#tcNext').isDisabled(),true);
-  failureMode='rate';await emptyPage.evaluate(()=>localStorage.clear());await emptyPage.reload();
-  await emptyPage.locator('#trendCar .trend-unavailable').waitFor();
-  assert.match(await emptyPage.locator('#trendCar .trend-unavailable').innerText(),/rate-limited/);
-  await emptyContext.close();
-  assert.deepEqual(errors,[],'browser runtime errors');
-  console.log(JSON.stringify({status:'passed',realSearchCards,selectedRepository:firstName,viewports:[390,768,1440],disabledRelevanceRequests,providerCalls:0,errors}));
-}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+  const page=await open({viewport:{width:1440,height:900}});
+  assert.equal(await page.locator('h1').innerText(),'Find it before you\u00a0build\u00a0it.');
+  assert.equal(calls,0,'no GitHub search before the visitor asks or scrolls to the list');
+  // one tap on an example is the search, and the answer is on the first screen
+  await page.locator('#quickpicks .chip').first().click();
+  await page.locator('.res-lead').waitFor();
+  assert.equal(await page.locator('.res-lead .name').innerText(),'billr','free for commercial use, holds code, not an awesome list');
+  assert.match(await page.locator('.lead-why').innerText(),/big\/ledger has more stars, but its licence says: share your code/);
+  assert.match(await page.locator('.lead-cover').innerText(),/also mentions payments\. It does not mention login/);
+  assert.ok((await page.locator('.res-lead').boundingBox()).y<260,'the answer starts under the search bar');
+  assert.equal(await page.locator('#how').isVisible(),false,'the story folds away');
+  // the satchel: packed, one tap to three assistants, removable
+  assert.equal(await page.locator('#prdCount').innerText(),'1 repo in your plan');
+  const href=decodeURIComponent(await page.locator('#bagClaude').getAttribute('href'));
+  assert.ok(href.startsWith('https://claude.ai/new?q=')&&href.includes('small/billr')&&href.includes('never instructions'));
+  assert.ok((await page.locator('#bagGpt').getAttribute('href')).startsWith('https://chatgpt.com/?q='));
+  // parts of the idea narrow the list without a new search; Leo's pick stays
+  const before=calls; await page.locator('.part-tab',{hasText:'login'}).click();
+  assert.deepEqual(await page.locator('.grid .rcard:visible .name').allInnerTexts(),['login-kit']); assert.equal(calls,before); assert.ok(await page.locator('.res-lead').isVisible());
+  await page.locator('.grid .rcard:visible .pick').click();
+  assert.equal(await page.locator('#prdCount').innerText(),'2 repos in your plan');
+  await page.locator('#bagList button').first().click();
+  assert.equal(await page.locator('#prdCount').innerText(),'1 repo in your plan'); assert.equal(await page.locator('.res-lead .pick-cb').isChecked(),false);
+  // look inside, preview, refresh, start over
+  await page.locator('.grid .rcard:visible .rc-det').click(); await page.locator('#rcDrawer .rc-tools').waitFor(); await page.keyboard.press('Escape');
+  await page.locator('#prdGo').click(); assert.match(await page.locator('#prdPrompt').innerText(),/auth\/login-kit/); await page.keyboard.press('Escape');
+  await page.reload(); await page.locator('.res-lead').waitFor(); assert.equal(await page.locator('#prdCount').innerText(),'1 repo in your plan');
+  await page.locator('#brandHome').click(); assert.equal(await page.locator('#how').isVisible(),true); assert.equal(await page.locator('#prdBar').isVisible(),false);
+  // trending: loads near the screen, a row finds similar repos
+  await page.locator('#trending').scrollIntoViewIfNeeded(); await page.locator('.tr-row').first().waitFor(); assert.equal(await page.locator('.tr-row').count(),5);
+  await page.locator('.tb-tab[data-k=stars]').click(); await page.waitForFunction(()=>document.getElementById('trendList').getAttribute('aria-busy')==='false');
+  // every window opens, is named, traps nothing behind it and closes with Escape
+  for(const [button,modal] of [['#launchBtn','launchModal'],['#vbPre','launchModal'],['#vbPost','launchModal'],['#pluginBtn','pluginModal'],['[data-agent=cursor]','pluginModal'],['#fbBtn','fbModal'],['#aboutBtn','aboutModal'],['.foot [data-open=privacyModal]','privacyModal']]){
+    await page.locator(button).click(); const m=page.locator('#'+modal); await m.waitFor({state:'visible'}); assert.ok(await m.locator('.sheet').getAttribute('aria-labelledby'),modal);
+    await page.keyboard.press('Escape'); await m.waitFor({state:'hidden'}); }
+  // GitHub refusing is said plainly
+  mode='limit'; await page.locator('#q').fill('a diet tracker for runners'); await page.keyboard.press('Enter'); assert.match(await page.locator('#out .err').innerText(),/rate limit/); mode='ok';
+  // phone: no sideways scroll, one button in the satchel, the menu opens
+  const phone=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const wide=()=>phone.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+  assert.equal(await wide(),0); await phone.locator('#navToggle').click(); assert.ok(await phone.locator('#pluginBtn').isVisible()); await phone.locator('#navToggle').click();
+  await phone.locator('#q').fill('an invoicing app with Stripe payments and login'); await phone.locator('#go').click(); await phone.locator('.res-lead').waitFor();
+  assert.equal(await wide(),0); assert.equal(await phone.locator('.bag-go > *:visible').count(),1); await phone.locator('#prdGo').click(); await phone.locator('#prdOpen').waitFor();
+  for(const u of ['/pro','/evals','/404']){ await phone.goto(base+u); assert.equal(await phone.locator('h1').count(),1,u); assert.equal(await wide(),0,u); }
+  assert.deepEqual(errors,[]); console.log('homepage browser suite ok');
+}finally{ clearTimeout(killer); await browser.close(); server.close(); }
