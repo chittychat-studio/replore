@@ -210,6 +210,7 @@ summary{cursor:pointer}
 .home-only>section{max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:clamp(64px,9vw,116px) var(--pad) 0}
 /* the film is cut on the same backdrop, so it has no edge: only whole product pieces show. Three cuts (desktop, laptop and tablet, phone), each
    --fc units across for the page column with --fm more on each side, which lines its search bar up with the text above; Leo stands on that bar */
+.home-only>.film,.hero,.sp-hero{margin-top:-1px}   /* no sliver of white where two dark blocks meet at 125% or 150% display scaling */
 .home-only>.film{max-width:none;padding:clamp(20px,3.4vh,36px) var(--pad) clamp(28px,5vh,52px);background:var(--stage);color:var(--stage-ink);overflow-x:clip}
 .tour{--fc:1280;--fm:20;--fh:508;container-type:inline-size;position:relative;max-width:var(--w);margin:0 auto}
 .tour-line{display:flex;align-items:flex-end;min-height:2.3em;margin-bottom:.35em;max-width:62%;font-size:clamp(23px,2.5vw,42px);font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
