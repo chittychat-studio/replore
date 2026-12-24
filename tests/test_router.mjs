@@ -50,18 +50,17 @@ assert.ok(Math.abs(P.costUsd(P.PRICES["openai/gpt-oss-20b"], 1800, 200) - 0.0001
 assert.deepStrictEqual(parseLimits("rpm=5, tpd=9", P.MISTRAL_DEFAULT_LIMITS), { ...P.MISTRAL_DEFAULT_LIMITS, rpm: 5, tpd: 9 });
 console.log("policy ok");
 
-// ---- a catalog like production: Workers AI, 3 Groq free models, Mistral, paid, Pro ----
+// ---- a catalog like production: Workers AI, 3 Groq free models, Mistral, paid ----
 const KEYS = { LLM_API_KEY: "gsk_free_SECRET_1234", MISTRAL_API_KEY: "mis_SECRET_5678", PAID_LLM_API_KEY: "gsk_paid_SECRET_9999" };
-const fullEnv = { AI: { run: async () => ({}) }, ...KEYS, ROUTER_DAILY_BUDGET_USD: "4", PRO_LLM_DAILY_BUDGET_USD: "1" };
+const fullEnv = { AI: { run: async () => ({}) }, ...KEYS, ROUTER_DAILY_BUDGET_USD: "4" };
 const { cfg, keys } = await routerCatalog(fullEnv, ["@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"]);
 assert.deepStrictEqual(cfg.providers.map(p => p.id), ["workers-ai", "groq:openai/gpt-oss-20b", "groq:qwen/qwen3.8-27b", "groq:openai/gpt-oss-120b",
-  "mistral:mistral-small-latest", "paid:openai/gpt-oss-20b", "pro:openai/gpt-oss-120b"]);
-assert.deepStrictEqual(cfg.providers.filter(p => p.cacheable).map(p => p.id), ["workers-ai", "pro:openai/gpt-oss-120b"]);
-assert.deepStrictEqual(cfg.budgets, { paid: 4, pro: 1 }); assert.deepStrictEqual(cfg.credits, { anon: 5, user: 20 });
-assert.strictEqual(keys.get("pro:openai/gpt-oss-120b").key, KEYS.PAID_LLM_API_KEY, "Pro reuses the one paid Groq key");
+  "mistral:mistral-small-latest", "paid:openai/gpt-oss-20b"]);
+assert.deepStrictEqual(cfg.providers.filter(p => p.cacheable).map(p => p.id), ["workers-ai"]);
+assert.deepStrictEqual(cfg.budgets, { paid: 4 }); assert.deepStrictEqual(cfg.credits, { anon: 5 });
 for (const v of Object.values(KEYS)) assert.ok(!JSON.stringify(cfg).includes(v), "no key in what the DO receives");
 assert.ok(cfg.providers.filter(p => p.keyTag).every(p => /^[0-9a-f]{8}$/.test(p.keyTag)));
-// defaults: budget 0 = no paid provider at all; Pro off; Mistral Labs/Preview refused; one key only
+// defaults: budget 0 = no paid provider at all; Mistral Labs/Preview refused; one key only
 { const c = (await routerCatalog({ LLM_API_KEY: "k", PAID_LLM_API_KEY: "p" }, [])).cfg;
   assert.deepStrictEqual(c.providers.map(p => p.pool), ["free", "free", "free"]);
   assert.strictEqual((await routerCatalog({ MISTRAL_API_KEY: "m", MISTRAL_MODEL: "labs-mistral-small-creative" }, [])).cfg.providers.length, 0);
@@ -71,7 +70,7 @@ assert.ok(cfg.providers.filter(p => p.keyTag).every(p => /^[0-9a-f]{8}$/.test(p.
 console.log("catalog ok");
 
 const mk = (opts = {}) => { const s = new Scheduler({ now, random: () => 0.5, ...opts }); s.setConfig(cfg); return s; };
-const check = (extra = {}) => ({ tier: "free", credit: { kind: "none" }, estIn: 1800, leftMs: 4500, ...extra });
+const check = (extra = {}) => ({ credit: { kind: "none" }, estIn: 1800, leftMs: 4500, ...extra });
 const ok = (g, extra = {}) => ({ ticket: g.grant.ticket, id: g.grant.id, check: g.grant.check, ok: true, code: undefined, status: 200, ms: 700, ...extra });
 const fail = (g, code, status, extra = {}) => ({ ticket: g.grant.ticket, id: g.grant.id, check: g.grant.check, ok: false, code, status, ms: 300, ...extra });
 
@@ -187,7 +186,7 @@ console.log("usage reconcile ok");
 // ---- budget: pacing across the day, hard cap, ledger written on every paid call ----
 { T = Date.UTC(2026, 9, 25, 0, 30); let ledger = 0;
   const only = { ...cfg, providers: cfg.providers.filter(p => p.pool === "paid") };
-  const s = new Scheduler({ now, onLedger: () => ledger++ }); s.setConfig({ ...only, budgets: { paid: 0.01, pro: 0 } });
+  const s = new Scheduler({ now, onLedger: () => ledger++ }); s.setConfig({ ...only, budgets: { paid: 0.01 } });
   let grants = 0, g;
   while ((g = await s.acquire({ check: check() })).grant) { grants++; s.report(ok(g)); }   // no usage: the reservation stands
   const est = P.costUsd(P.PRICES["openai/gpt-oss-20b"], 1800, 600);
@@ -198,23 +197,16 @@ console.log("usage reconcile ok");
   while ((g = await s.acquire({ check: check() })).grant) s.report(ok(g));
   assert.strictEqual(g.deny, "daily"); assert.ok(s.spend.paid.spent <= 0.01 + 1e-12, "never above the cap");
   // actual usage refunds the unused part of the reservation; an error reply is not billed
-  const s2 = new Scheduler({ now }); s2.setConfig({ ...only, budgets: { paid: 4, pro: 0 } });
+  const s2 = new Scheduler({ now }); s2.setConfig({ ...only, budgets: { paid: 4 } });
   g = await s2.acquire({ check: check() }); s2.report(ok(g, { usage: { in: 1800, out: 200 } }));
   assert.ok(Math.abs(s2.spend.paid.spent - 0.000195) < 1e-12);
   g = await s2.acquire({ check: check() }); s2.report(fail(g, "llm_error", 500));
   assert.ok(Math.abs(s2.spend.paid.spent - 0.000195) < 1e-12);
   // a paid pool with budget 0 is never used
-  const s3 = new Scheduler({ now }); s3.setConfig({ ...only, budgets: { paid: 0, pro: 0 } });
+  const s3 = new Scheduler({ now }); s3.setConfig({ ...only, budgets: { paid: 0 } });
   assert.strictEqual((await s3.acquire({ check: check() })).deny, "daily"); }
 console.log("budget ok");
 
-// ---- Pro: its own model and budget first, then the free pool ----
-{ T = NOON; const s = mk();
-  let g = await s.acquire({ check: check({ tier: "pro" }) }); assert.strictEqual(g.grant.id, "pro:openai/gpt-oss-120b");
-  s.spend.pro.spent = 1;   // Pro budget used up
-  g = await s.acquire({ check: check({ tier: "pro" }) }); assert.strictEqual(g.grant.id, "workers-ai");
-  g = await s.acquire({ check: check() }); assert.strictEqual(g.grant.id, "workers-ai", "free users never get the Pro model"); }
-console.log("pro ok");
 
 // ---- Portkey: wait for a provider only when the wait fits the time left ----
 { T = NOON; const only = { ...cfg, providers: cfg.providers.filter(p => p.id === "groq:openai/gpt-oss-20b") };
@@ -238,10 +230,7 @@ console.log("wait-if-it-fits ok");
   s.report({ ...fail(g2, "llm_timeout", 0), refund: false }); s.report({ refund: true, check: g.grant.check });
   assert.strictEqual([...s.credits.values()].reduce((a, b) => a + b, 0), 5, "refunded");
   s.report({ refund: true, check: g.grant.check }); assert.strictEqual([...s.credits.values()].reduce((a, b) => a + b, 0), 5, "a refund is applied once");
-  // signed-in users are keyed by uid with their own cap; the same string as an IP is a different id
-  const user = { kind: "user", id: "203.0.113.7" };
-  g = await s.acquire({ check: check({ credit: user }) }); assert.deepStrictEqual(g.credits, { left: 19, cap: 20 });
-  // only hashes are stored: 16 hex, no IP, no uid
+  // only hashes are stored: 16 hex, no IP
   const blob = s.creditsBlob(); assert.ok(!blob.includes("203.0.113") && !blob.includes("198.51.100"));
   assert.ok([...s.credits.keys()].every(k => /^[0-9a-f]{16}$/.test(k)));
   const h1 = await s.idHash("anon", "203.0.113.7");
@@ -288,7 +277,7 @@ console.log("credits ok");
 // ---- owner status: counts and states, never a key, key tag, salt or hash ----
 { T = NOON; const s = mk(); const g = await s.acquire({ check: check({ credit: { kind: "anon", id: "203.0.113.9" } }) }); s.report(ok(g));
   const st = s.status(), text = asciiStatus(st), all = JSON.stringify(st) + text;
-  assert.strictEqual(st.providers.length, 7); assert.strictEqual(st.providers[0].state, "OK"); assert.strictEqual(st.credits.ids, 1);
+  assert.strictEqual(st.providers.length, 6); assert.strictEqual(st.providers[0].state, "OK"); assert.strictEqual(st.credits.ids, 1);
   for (const p of cfg.providers) if (p.keyTag) assert.ok(!all.includes(p.keyTag), "no key tag");
   assert.ok(!all.includes(s.salt)); for (const k of s.credits.keys()) assert.ok(!all.includes(k), "no hash");
   for (const v of Object.values(KEYS)) assert.ok(!all.includes(v));

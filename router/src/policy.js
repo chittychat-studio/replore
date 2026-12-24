@@ -29,7 +29,7 @@ export const PRICES = { "openai/gpt-oss-20b": [0.075, 0.30], "openai/gpt-oss-120
 export const MISTRAL_DEFAULT_MODEL = "mistral-small-latest";
 export const MISTRAL_DEFAULT_LIMITS = { rpm: 2, rpd: 2000, tpm: 50000, tpd: 1000000 };   // unverified placeholders; only ever learned lower
 export const MISTRAL_BANNED = /labs|preview|beta|experimental/i;    // RS95: standard models only (Labs/Preview always train)
-export const GROUP = { pro: 0, "workers-ai": 1, groq: 2, openai: 2, mistral: 3, paid: 4 };
+export const GROUP = { "workers-ai": 1, groq: 2, openai: 2, mistral: 3, paid: 4 };
 
 // ---- tuning ----
 export const RESERVE_MINUTE = 0.10, RESERVE_DAY = 0.02;           // safety reserves (report: 5-10% per-minute, ~2% daily)
@@ -42,7 +42,7 @@ export const BREAKER_CONSEC = 3, BREAKER_WINDOW = 20, BREAKER_IN_WINDOW = 5, BRE
 export const EWMA_ALPHA = 0.25, SLOW_MS = 2700, MIN_SUCCESS = 0.7, PROBE_AFTER_MS = 60000;
 export const MIN_RUN_MS = 1500, MAX_WAIT_MS = 2000, MAX_ATTEMPTS = 3;
 export const PACER_BURST = 0.10;
-export const CREDITS_ANON = 5, CREDITS_SIGNED_IN = 20, MAX_CREDIT_IDS = 50000, EVICT_SHARE = 0.10, MAX_REFUNDS = 2;
+export const CREDITS_ANON = 5, MAX_CREDIT_IDS = 50000, EVICT_SHARE = 0.10, MAX_REFUNDS = 2;
 // RS96: hard limit on the id table (about 21 bytes an id keeps the credits row under the DO's 2 MB row limit)
 export const HARD_MAX_CREDIT_IDS = 75000;
 // RS96: the credit id for an IP. IPv4 stays the full address; IPv6 is reduced to its /64 prefix (one household or phone

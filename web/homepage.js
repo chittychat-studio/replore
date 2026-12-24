@@ -2,11 +2,6 @@
 // SPEC RS103: the home page's own behaviour (scroll reveals, copy buttons). Search and results live in app.js.
 (function(){
   var $=function(id){ return document.getElementById(id); }, still=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches);
-  // prices come from pro-core.js, so the page can never show a price the checkout does not have
-  if(typeof proConfig==="function"&&typeof proButtons==="function"){
-    var p=proButtons(proConfig(),location.hostname);
-    if(p.on){ $("home-pro-offer").hidden=false; $("home-pro-price").textContent=p.month.price; }
-  }
   document.querySelectorAll("[data-focus-search]").forEach(function(b){ b.addEventListener("click",function(){
     if(window.__lenis) window.__lenis.scrollTo(0); else window.scrollTo({top:0,behavior:still?"auto":"smooth"});
     $("q").focus({preventScroll:true}); }); });
@@ -19,6 +14,18 @@
     function say(t){ copy.textContent=t; s.textContent=t; setTimeout(function(){ copy.textContent=label; },1800); }
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText($("ccCmd").textContent).then(function(){ say("Copied"); },function(){ say("Select the lines to copy"); });
     else say("Select the lines to copy"); });
+
+  // the walkthrough: plays muted while it is in view, never by itself under reduced motion or data saver; the button always stops it
+  var vid=$("tourVid"), vb=$("tourBtn"), held=still||!!(navigator.connection&&navigator.connection.saveData);
+  if(vid&&vb){
+    var label=function(){ vb.textContent=vid.ended?"Watch again":vid.paused?(vid.currentTime?"Play":"Watch it work"):"Pause"; $("tour").classList.toggle("on",!vid.paused); };
+    var play=function(){ var p=vid.play(); if(p) p.catch(label); };
+    ["play","pause","ended"].forEach(function(e){ vid.addEventListener(e,label); });
+    var flip=function(){ if(vid.paused){ held=false; play(); } else { held=true; vid.pause(); } };
+    vb.addEventListener("click",flip); vid.addEventListener("click",flip);
+    if(window.IntersectionObserver) new IntersectionObserver(function(es){ var on=es[es.length-1].isIntersecting;
+      if(on&&!held&&!vid.ended) play(); else if(!on&&!vid.paused) vid.pause(); },{threshold:.45}).observe(vid);
+  }
 
   // each part of the story arrives once, in the order it is told (Motion, transform and opacity only)
   var M=window.Motion; if(still||!M||!M.inView||!M.animate) return;

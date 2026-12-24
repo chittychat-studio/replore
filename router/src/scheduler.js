@@ -3,8 +3,8 @@
 // limits, prices, budgets, token counts and outcome codes. Credits are keyed by a salted one-way hash (RS96).
 import * as P from "./policy.js";
 
-const POOLS = { free: ["free", "paid"], pro: ["pro", "free", "paid"] };
-const newSpend = () => ({ paid: { spent: 0, calls: 0 }, pro: { spent: 0, calls: 0 } });
+const POOLS = ["free", "paid"];
+const newSpend = () => ({ paid: { spent: 0, calls: 0 } });
 const newCounters = () => ({ fallback: { credits: 0, daily: 0, busy: 0, failed: 0, doDown: 0 }, served: 0 });
 const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
 async function sha256hex(s) {
@@ -21,7 +21,7 @@ function newState(id) {
 export class Scheduler {
   constructor({ now = Date.now, random = Math.random, digest = sha256hex, salt = randomHex, onLedger = null } = {}) {
     this.now = now; this.random = random; this.digest = digest; this.makeSalt = salt; this.onLedger = onLedger;
-    this.cfg = { providers: [], budgets: { paid: 0, pro: 0 }, credits: { anon: P.CREDITS_ANON, user: P.CREDITS_SIGNED_IN } };
+    this.cfg = { providers: [], budgets: { paid: 0 }, credits: { anon: P.CREDITS_ANON } };
     this.prov = new Map(); this.inflight = new Map(); this.checks = new Map(); this.credits = new Map(); this.refunds = new Map();
     this.day = null; this.salt = null; this.spend = newSpend(); this.counters = newCounters(); this.errLog = [];
     this.usage = { requests: 0, rows: 0 }; this.seq = 0;
@@ -42,8 +42,8 @@ export class Scheduler {
 
   setConfig(cfg) {
     if (!cfg || !Array.isArray(cfg.providers)) return;
-    this.cfg = { providers: cfg.providers, budgets: { paid: +((cfg.budgets || {}).paid) || 0, pro: +((cfg.budgets || {}).pro) || 0 },
-      credits: { anon: Math.max(0, (cfg.credits || {}).anon ?? P.CREDITS_ANON), user: Math.max(0, (cfg.credits || {}).user ?? P.CREDITS_SIGNED_IN) } };
+    this.cfg = { providers: cfg.providers, budgets: { paid: +((cfg.budgets || {}).paid) || 0 },
+      credits: { anon: Math.max(0, (cfg.credits || {}).anon ?? P.CREDITS_ANON) } };
     for (const p of cfg.providers) {
       let st = this.prov.get(p.id); if (!st) { st = newState(p.id); this.prov.set(p.id, st); }
       if (st.disabled && st.disabled !== sig(p)) { st.disabled = null; this.dirty.state = true; }   // one-api: key or model changed
@@ -77,7 +77,7 @@ export class Scheduler {
       if (st.n >= 5 && st.okE < P.MIN_SUCCESS) return { ok: false, until: st.lastAt + P.PROBE_AFTER_MS, why: "unhealthy" };
       if (st.n >= 3 && st.latE > P.SLOW_MS) return { ok: false, until: st.lastAt + P.PROBE_AFTER_MS, why: "slow" };
     }
-    if ((p.pool === "paid" || p.pool === "pro") && !p.price) return { ok: false, perm: true, why: "no_price" };
+    if (p.pool === "paid" && !p.price) return { ok: false, perm: true, why: "no_price" };
     this.prune(st, t);
     const L = this.limits(p, st), e = this.estimate(p, check), toMid = t + P.msToUtcMidnight(t);
     if (L.rpm > 0) {
@@ -96,7 +96,7 @@ export class Scheduler {
     if (L.rpd > 0 && st.rpd + 1 > L.rpd - Math.ceil(L.rpd * P.RESERVE_DAY)) return { ok: false, until: toMid, daily: true, why: "rpd" };
     if (L.tpd > 0 && st.tpd + e.tok > L.tpd * (1 - P.RESERVE_DAY)) return { ok: false, until: toMid, daily: true, why: "tpd" };
     if (L.neurons > 0 && st.neu + e.neu > L.neurons * (1 - P.RESERVE_DAY)) return { ok: false, until: toMid, daily: true, why: "neurons" };
-    if (p.pool === "paid" || p.pool === "pro") {
+    if (p.pool === "paid") {
       const s = P.admitSpend(this.spend[p.pool].spent, e.cost, this.cfg.budgets[p.pool], t);
       if (!s.ok) return { ok: false, until: s.daily ? toMid : s.untilMs, daily: !!s.daily, why: s.why };
     }
@@ -119,8 +119,7 @@ export class Scheduler {
   // Fixed tier order, fixed group order inside a tier, best score inside a group; then Portkey's wait-if-it-fits.
   pick(check, now) {
     const exclude = new Set(check.exclude || []), blocked = [];
-    const pools = POOLS[check.tier === "pro" ? "pro" : "free"];
-    for (const pool of pools) {
+    for (const pool of POOLS) {
       const ps = this.cfg.providers.filter(p => p.pool === pool && !exclude.has(p.id));
       const groups = [...new Set(ps.map(p => p.group))].sort((a, b) => a - b);
       for (const g of groups) {
@@ -135,7 +134,7 @@ export class Scheduler {
     }
     const room = Math.min(P.MAX_WAIT_MS, (check.leftMs || 0) - P.MIN_RUN_MS);
     const waitable = blocked.filter(b => !b.daily && !b.perm && b.until > now && b.until - now <= room)
-      .sort((a, b) => pools.indexOf(a.p.pool) - pools.indexOf(b.p.pool) || a.until - b.until);
+      .sort((a, b) => POOLS.indexOf(a.p.pool) - POOLS.indexOf(b.p.pool) || a.until - b.until);
     for (const b of waitable) {
       const t = b.until + 1, a = this.admit(b.p, this.prov.get(b.p.id), check, t);
       if (a.ok) return { grant: { p: b.p, s: 0, e: a.e }, waitMs: t - now, at: t, blocked };
@@ -150,7 +149,7 @@ export class Scheduler {
 
   async idHash(kind, value) { return (await this.digest(this.salt + "|" + kind + "|" + String(value))).slice(0, 16); }
 
-  // One call per attempt. req = {cfg, reports:[...], doFails, check:{tier, credit:{kind:"anon"|"user"|"none", id},
+  // One call per attempt. req = {cfg, reports:[...], doFails, check:{credit:{kind:"anon"|"none", id},
   // parent, exclude:[ids], estIn, leftMs}}. Returns {grant:{id, ticket, check, waitMs}, credits} or {deny, resetsInSec, credits}.
   async acquire(req = {}) {
     let now = this.now(); this.rollDay(now);
@@ -160,11 +159,11 @@ export class Scheduler {
     const c = req.check; if (!c) return { ok: true };
     const parent = c.parent ? this.checks.get(c.parent) : null;
     let hash = null, cap = null;
-    const kind = c.credit && (c.credit.kind === "anon" || c.credit.kind === "user") ? c.credit.kind : null;
+    const kind = c.credit && c.credit.kind === "anon" ? "anon" : null;
     if (!parent && kind && c.credit.id) {
-      cap = kind === "user" ? this.cfg.credits.user : this.cfg.credits.anon;
+      cap = this.cfg.credits.anon;
       const day = this.day;
-      hash = await this.idHash(kind, c.credit.id);   // the IP or uid itself is never stored
+      hash = await this.idHash(kind, c.credit.id);   // the IP itself is never stored
       now = this.now(); this.rollDay(now);
       if (this.day !== day) hash = await this.idHash(kind, c.credit.id);
       const used = this.credits.get(hash) || 0;
@@ -192,7 +191,7 @@ export class Scheduler {
     st.rpmT.push(t); const ent = [t, e.tok]; st.tpmW.push(ent); st.rpd++; st.tpd += e.tok; st.neu += e.neu; st.calls++;
     const ticket = "t" + (++this.seq).toString(36) + Math.floor(this.random() * 1e9).toString(36);
     let cost = 0;
-    if (p.pool === "paid" || p.pool === "pro") {
+    if (p.pool === "paid") {
       cost = e.cost; this.spend[p.pool].spent += cost; this.spend[p.pool].calls++;
       if (this.onLedger) this.onLedger();   // RS95: the dollar ledger is written before the call is made
     }
@@ -330,12 +329,11 @@ export class Scheduler {
     });
     const budget = pool => { const B = this.cfg.budgets[pool], s = this.spend[pool];
       return { spent: round6(s.spent), cap: B, paced: B > 0 ? round6(Math.min(B, P.allowedSpend(B, now) - B * P.PACER_BURST)) : 0, calls: s.calls }; };
-    let atCapAnon = 0, atCapUser = 0;   // the table holds only hashes, so the kind is unknown; report totals
+    let atCapAnon = 0;
     for (const v of this.credits.values()) if (v >= this.cfg.credits.anon) atCapAnon++;
-    for (const v of this.credits.values()) if (v >= this.cfg.credits.user) atCapUser++;
     const errs = {}; for (const [t, c] of this.errLog) if (t > now - P.HOUR) errs[c] = (errs[c] || 0) + 1;
-    return { at: new Date(now).toISOString(), day: this.day, providers, budgets: { paid: budget("paid"), pro: budget("pro") },
-      credits: { ids: this.credits.size, atAnonCap: atCapAnon, atSignedInCap: atCapUser, caps: { ...this.cfg.credits } },
+    return { at: new Date(now).toISOString(), day: this.day, providers, budgets: { paid: budget("paid") },
+      credits: { ids: this.credits.size, atAnonCap: atCapAnon, caps: { ...this.cfg.credits } },
       fallbacks: { ...this.counters.fallback }, errors1h: errs, durableObject: { ...this.usage } };
   }
 
@@ -360,7 +358,7 @@ export class Scheduler {
       } } catch {}
     try { const c = credits && JSON.parse(credits); if (c && c.day === this.day) this.credits = new Map(Object.entries(c.m || {})); } catch {}
     try { const l = ledger && JSON.parse(ledger);
-      if (l && l.day === this.day) for (const k of ["paid", "pro"]) {   // the ledger row wins: it is written on every paid call
+      if (l && l.day === this.day) for (const k of ["paid"]) {   // the ledger row wins: it is written on every paid call
         const v = l.spend && l.spend[k]; if (v) this.spend[k] = { spent: Math.max(+v.spent || 0, this.spend[k].spent), calls: Math.max(v.calls | 0, this.spend[k].calls) };
       } } catch {}
     this.dirty.state = this.dirty.credits = false;
@@ -381,9 +379,9 @@ export function asciiStatus(s) {
     L.push(`${pad(p.id, 33)} ${pad(p.pool, 5)} ${pad(p.state, 9)} ${pad(used, 25)} ${pad(min, 12)} ${lpad(p.cooldownSec ? p.cooldownSec + " s" : "-", 9)} ${lpad(p.ewmaMs ?? "-", 5)}`);
   }
   L.push("-".repeat(92));
-  for (const k of ["paid", "pro"]) { const b = s.budgets[k];
+  for (const k of ["paid"]) { const b = s.budgets[k];
     L.push(`BUDGET ${pad(k, 5)} $${b.spent.toFixed(4)} of $${Number(b.cap).toFixed(2)} cap (paced $${b.paced.toFixed(4)}) · ${b.calls} calls${b.cap > 0 ? "" : " · OFF"}`); }
-  L.push(`CREDITS      ids ${s.credits.ids} · at anon cap (${s.credits.caps.anon}) ${s.credits.atAnonCap} · at signed-in cap (${s.credits.caps.user}) ${s.credits.atSignedInCap}`);
+  L.push(`CREDITS      ids ${s.credits.ids} · at anon cap (${s.credits.caps.anon}) ${s.credits.atAnonCap}`);
   const f = s.fallbacks;
   L.push(`FALLBACKS    keyword-only today: credits ${f.credits} · used up ${f.daily} · busy ${f.busy} · all failed ${f.failed} · DO down ${f.doDown}`);
   L.push(`ERRORS 1h    ${Object.entries(s.errors1h).map(([k, v]) => k + ": " + v).join(" · ") || "none"}`);

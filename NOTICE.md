@@ -5,14 +5,6 @@
 - JetBrains Mono: web/fonts/jbmono-*.woff2 (@fontsource/jetbrains-mono 5.2.8), licence in web/fonts/JetBrainsMono-OFL.txt
 - The explainer video's fonts (Anton, Inter Tight, Instrument Serif) are in video/explainer/assets/fonts/ with their licences.
 
-## Firebase JS SDK (Apache License 2.0)
-- web/vendor/firebase-12.19.0/firebase-app.js and firebase-auth.js: the browser builds of the `firebase` npm package
-  12.19.0 (Copyright Google LLC), for the optional Google sign-in (SPEC RS94). Only these two modules are shipped. Changes:
-  firebase-auth.js imports `./firebase-app.js` instead of the gstatic.com CDN URL, and the source-map comment line is
-  removed from both files. Licence in web/vendor/firebase-12.19.0/LICENSE.txt (Apache-2.0, with the BSD-3-Clause
-  protobuf notice the SDK ships). Original files: sha256 39a50952b5def557337b2290069c7d7371f3515ad46c44a43b9c520f734d8d14
-  (firebase-app.js) and 59f60ce3adcb4c85a5260e963fd14134eec088de5b18ddfb9e95771c72f65264 (firebase-auth.js).
-
 ## AI-generated media
 - web/leo/wave.webp, search.webp, packing.webp, handoff.webp, walk.webp: Leo the scout, generated October 2026 in Google
   Flow (Nano Banana 2.1) by the owner's account, cut out from green, cropped and converted to WebP on 2026-12-24. The

@@ -18,7 +18,7 @@ NOW = dt.datetime(2026, 10, 12, tzinfo=dt.timezone.utc)
 
 def _page():
     """The whole web page as shipped: markup + its scripts (RS49 moved the code out of index.html into app.js)."""
-    return "\n".join((ROOT / "web" / f).read_text(encoding="utf-8") for f in ("index.html", "theme.js", "pro-core.js", "app.js", "homepage.js"))
+    return "\n".join((ROOT / "web" / f).read_text(encoding="utf-8") for f in ("index.html", "theme.js", "app.js", "homepage.js"))
 
 
 def repo(name, stars, spdx="MIT", pushed="2026-09-01T00:00:00Z", **kw):
@@ -669,7 +669,7 @@ def test_web_page_is_safe_static(monkeypatch):
     index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     srcs = _re.findall(r'<script[^>]+src="([^"]+)"', index)
     srcs = [s.split("?v=")[0] for s in srcs]   # RS52: app.js / theme.js carry a ?v=<hash> stamp
-    assert srcs == ["theme.js", "pro-core.js", "auth.js", "vendor/lenis-1.3.26/lenis.min.js", "vendor/motion-14.1.0/motion.js", "app.js", "homepage.js"], srcs
+    assert srcs == ["theme.js", "vendor/lenis-1.3.26/lenis.min.js", "vendor/motion-14.1.0/motion.js", "app.js", "homepage.js"], srcs
     assert _re.search(r'<script src="app\.js\?v=[0-9a-f]{10}" defer>', index)
     assert not _re.search(r"<script(?![^>]*src=)[^>]*>", index) and not _re.search(r"\son[a-z]+\s*=", index)
     assert "<html lang=\"en\">" in index   # RS24: no forced light theme; the system setting applies until the visitor picks one
@@ -811,7 +811,7 @@ def test_security_headers_and_csp():
     assert h["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
     csp = {d.split()[0]: d.split()[1:] for d in h["Content-Security-Policy"].split("; ")}
     assert "'unsafe-inline'" not in csp["script-src"] and "'unsafe-eval'" not in csp["script-src"]
-    assert csp["frame-ancestors"] == ["'none'"] and csp["default-src"] == ["'self'", "https://accounts.google.com/gsi/"]   # RS94: GIS's fallback
+    assert csp["frame-ancestors"] == ["'none'"] and csp["default-src"] == ["'self'"]
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     fetched = set(re.findall(r'fetch\("https://([a-z0-9.-]+)', app)) | {"api.github.com"}
     assert {"https://" + x for x in fetched} <= set(csp["connect-src"]), fetched
@@ -908,18 +908,16 @@ def test_privacy_notice_matches_what_the_code_does():
     assert 'id="privacyModal"' in html and "PRIVACY.md" in html and "privacy-note" in html
     assert "PRIVACY.md" in readme and "not legal advice" in priv and "Last updated" in priv
     # "no cookies / no analytics / no tracking" must stay literally true
-    # RS90: the only sessionStorage use is the one-time checkout marker, disclosed in PRIVACY.md
-    assert re.findall(r"sessionStorage\.\w+\(([^,)]*)", html) == ["PRO_CHECKOUT"] * 3 and "`replore.checkout`" in priv
-    for banned in ("document.cookie", "indexedDB", "gtag(", "googletagmanager", "plausible",
+    for banned in ("sessionStorage", "document.cookie", "indexedDB", "gtag(", "googletagmanager", "plausible",
                    "sendBeacon", "posthog", "umami", "analytics.js"):
         assert banned not in html, banned
     # only these hosts are contacted; PRIVACY.md names each of them
     hosts = set(re.findall(r"https://([a-z0-9.-]+)", html))
-    allowed = {"api.github.com", "github.com", "claude.ai", "claude.com", "replore.pages.dev", "cardzo.co.in", "chatgpt.com", "gemini.google.com", "api.web3forms.com", "groq.com", "www.cloudflare.com", "challenges.cloudflare.com", "buy.stripe.com", "replore.cardzo.co.in", "gitdiagram.com", "gitingest.com", "deepwiki.com", "github1s.com", "github.dev",
-               "scorecard.dev", "osv.dev", "www.google.com"}  # RS93 preferred-source link; RS53 trust links (navigations); RS34/RS34a provider terms, RS34c Turnstile, RS89 Pro Payment Links, RS51 Explore links
+    allowed = {"api.github.com", "github.com", "claude.ai", "claude.com", "replore.pages.dev", "cardzo.co.in", "chatgpt.com", "gemini.google.com", "api.web3forms.com", "groq.com", "www.cloudflare.com", "challenges.cloudflare.com", "replore.cardzo.co.in", "gitdiagram.com", "gitingest.com", "deepwiki.com", "github1s.com", "github.dev",
+               "scorecard.dev", "osv.dev", "www.google.com"}  # RS93 preferred-source link; RS53 trust links (navigations); RS34/RS34a provider terms, RS34c Turnstile, RS51 Explore links
     assert hosts <= allowed, hosts - allowed
     for named in ("api.github.com", "Cloudflare", "claude.ai", "security.log", "200 characters", "off by default",
-                  "Groq", "Cloudflare Workers AI", "Turnstile", "relevance check", "stores nothing", "Feedback", "chatgpt.com", "gemini.google.com", "Web3Forms", "Stripe",
+                  "Groq", "Cloudflare Workers AI", "Turnstile", "relevance check", "stores nothing", "Feedback", "chatgpt.com", "gemini.google.com", "Web3Forms",
                   "Cloudflare Web Analytics", "static.cloudflareinsights.com", "cookieless", "gitdiagram.com", "gitingest.com", "deepwiki.com", "github1s.com", "github.dev",
                   "OpenSSF Scorecard", "api.securityscorecards.dev", "deps.dev", "OSV.dev", "Safe to build on?", "www.google.com"):  # RS34/RS53b data flows must be disclosed
         assert named in priv, named
@@ -932,13 +930,9 @@ def test_privacy_notice_matches_what_the_code_does():
     hook = (ROOT / "hooks" / "security_log.py").read_text(encoding="utf-8")
     assert "if not hits:" in hook and "text[:200]" in hook and "urllib" not in hook
     assert "if _log_path() is None:" in hook  # opt-in: off unless REPLORE_SECURITY_LOG is set (RS25)
-    # RS43 storage / RS87: every localStorage key the page uses for the visitor's own data is disclosed; the Pro key
-    # goes only to our own function (relative URL) and Stripe is named
-    core = (ROOT / "web" / "pro-core.js").read_text(encoding="utf-8")
-    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8") + core
-    assert 'var PRO_KEY="replore.key"' in core
-    assert "`replore.key`" in priv and "Replore Pro key" in priv and "api.stripe.com" in priv and "never log it" in priv
-    assert "api.stripe.com" not in js and "api.stripe.com" not in html   # Stripe is called server-side only (CSP unchanged)
+    # RS104: nothing is sold and nobody signs in, so no payment or sign-in host is named or called
+    for gone in ("buy.stripe.com", "api.stripe.com", "accounts.google.com", "googleapis.com", "firebaseapp"):
+        assert gone not in html.lower() and gone not in priv.lower(), gone
 
 
 def test_empty_description_is_said_plainly():
@@ -1021,7 +1015,7 @@ def test_web_page_has_no_emoji_or_glyph_icons():
     """RS55: no colour emoji or symbol characters standing in for icons anywhere the page renders."""
     banned = re.compile("[\U0001F000-\U0001FAFF☀-➿✦★⑂✕✓✗☑☐"
                         "☰⚙↗⧉＋☼☾▸]")
-    for name in ("index.html", "app.js", "theme.js", "pro-core.js"):
+    for name in ("index.html", "app.js", "theme.js", "guides.js"):
         text = (ROOT / "web" / name).read_text(encoding="utf-8")
         hits = sorted({m.group() for m in banned.finditer(text)})
         assert not hits, (name, hits)
@@ -1095,7 +1089,7 @@ def test_rs66_no_em_dashes_in_site_copy():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     visible = re.sub(r"<!--.*?-->|<style.*?</style>|<script.*?</script>", "", html, flags=re.S)
     assert dash not in visible, [l.strip() for l in visible.splitlines() if dash in l][:5]
-    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8") + " " + (ROOT / "web" / "pro-core.js").read_text(encoding="utf-8")
+    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8") + " " + (ROOT / "web" / "guides.js").read_text(encoding="utf-8")
     string_lit = re.compile(r'"(?:[^"\\]|\\.)*"|' + r"'(?:[^'\\]|\\.)*'")  # a string literal: no bare quote or backslash; escapes allowed
     hits = []
     for line in js.splitlines():
@@ -1195,125 +1189,20 @@ def test_selling_cli_and_mcp(monkeypatch, capsys):
     assert mcp_server.call_find_repos({"queries": ["x"], "selling": "yes"}, lambda q, token=None: {"items": []})["isError"]
 
 
-def test_pro_link_switch_and_prices():
-    """RS89, RS103: Pro lives on /pro. The menu link and the home offer stay hidden until PRO_URL is set, and the prices are the
-    ones Stripe charges (checked 2026-12-24: the code YEAR50 is rejected, the yearly plan is 72 USD)."""
-    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    home = (ROOT / "web" / "homepage.js").read_text(encoding="utf-8")
-    nav = re.search(r'<a id="proBtn"[^>]*>Pro</a>', html).group(0)
-    assert 'class="nav-btn pro-el"' in nav and " hidden" in nav and 'href="/pro"' in nav
-    assert html.index('id="pluginBtn"') < html.index('id="proBtn"') < html.index('id="starBtn"')
-    assert 'id="home-pro-offer" hidden' in html and "p.month.price" in home and "USD" not in html
-    core = (ROOT / "web" / "pro-core.js").read_text(encoding="utf-8")
-    assert 'var PRO_URL="https://buy.stripe.com/cNifZk7PYeTzeAMd5OgrS02", PRO_URL_YEAR="https://buy.stripe.com/3cI7sO2vEdPv78kd5OgrS03";' in core
-    assert 'PRO_PRICE="8 USD a month", PRO_PRICE_WAS="", PRO_PRICE_YEAR="72 USD a year", PRO_PRICE_YEAR_WAS=""' in core and 'PRO_OFFER="";' in core
-    assert '!proUrlOk(PRO_URL, location.hostname)) return;' in js and 'querySelectorAll(".pro-el").forEach(function(el){ el.hidden=false; })' in js
-    assert 'label:"Get a key, "' in core and 'label:"Yearly, "' in core and 'sr.textContent="was "' in core
-    assert "—" not in core and not re.search("[🀀-🫿☀-➿✕×]", core)
-    priv = html[html.index('id="privacyModal"'):html.index('id="aboutModal"')]
-    assert "A Replore Pro key" in priv and "Stripe" in priv
-
-
-def test_rs94_google_signin_is_optional_dormant_and_disclosed():
-    """RS94: optional Google sign-in for Pro. Only firebase-app + firebase-auth are vendored and imported (no Firestore,
-    Storage, Analytics, Performance, Remote Config), the CSP adds only the sign-in hosts, the box sits next to the Pro
-    features only and starts hidden, every stored field the code sets is named in PRIVACY.md's table, payment details are
-    said to be held only by Stripe, and no "no account" claim survives."""
-    web = ROOT / "web"
-    vend = web / "vendor" / "firebase-12.19.0"
-    assert sorted(p.name for p in vend.iterdir()) == ["LICENSE.txt", "firebase-app.js", "firebase-auth.js"]
-    assert "Apache License" in (vend / "LICENSE.txt").read_text(encoding="utf-8")
-    notice = (ROOT / "NOTICE.md").read_text(encoding="utf-8")
-    assert "Firebase JS SDK (Apache License 2.0)" in notice and "12.19.0" in notice
-    auth = (web / "auth.js").read_text(encoding="utf-8")
-    fb_auth = (vend / "firebase-auth.js").read_text(encoding="utf-8")
-    fb_app = (vend / "firebase-app.js").read_text(encoding="utf-8")
-    # imports: the vendored SDK imports only its own app module (no CDN); auth.js imports only the two files
-    assert re.findall(r'(?:from|import)\s*\(?\s*"([^"]+)"', fb_auth) == ["./firebase-app.js"]
-    assert not re.search(r'(?:\bfrom|\bimport)\s*\(?\s*"', fb_app)
-    assert re.findall(r'import\(([^)]*)\)', auth) == ['AUTH_SDK+"firebase-app.js"', 'AUTH_SDK+"firebase-auth.js"']
-    assert 'AUTH_SDK="/vendor/firebase-12.19.0/"' in auth and "gstatic" not in auth + fb_auth
-    banned = re.compile(r"firebase[-/](firestore|storage|analytics|performance|remote-config|database|messaging|functions|installations)", re.I)
-    for f in [web / "auth.js", *(ROOT / "functions").rglob("*.js")]:   # the SDK files only name other modules in a version table; their imports are checked above
-        assert not banned.search(f.read_text(encoding="utf-8")), f
-    for f in (ROOT / "functions").rglob("*.js"):   # no firebase-admin or any Firebase package on the server
-        assert not re.search(r'(from|import\(|require\()\s*"firebase', f.read_text(encoding="utf-8")), f
-    # CSP (RS94 security review, RS49): Google Identity Services path-scoped exactly as Google's guidance says, plus the
-    # SDK's two API hosts; never apis.google.com (JSONP), any firebaseapp.com host, a wildcard or www.googleapis.com
-    hdr = (web / "_headers").read_text(encoding="utf-8")
-    line = [l for l in hdr.splitlines() if "Content-Security-Policy:" in l][0]
-    csp = {d.split()[0]: d.split()[1:] for d in line.split(": ", 1)[1].split("; ")}
-    for bad in ("apis.google.com", "firebaseapp.com", "www.googleapis.com", "*"):
-        assert bad not in line.replace("'self'", ""), bad
-    gis = {"default-src": ["https://accounts.google.com/gsi/"], "script-src": ["https://accounts.google.com/gsi/client"],
-           "frame-src": ["https://accounts.google.com/gsi/"], "style-src": ["https://accounts.google.com/gsi/style"],
-           "connect-src": ["https://accounts.google.com/gsi/", "https://identitytoolkit.googleapis.com", "https://securetoken.googleapis.com"]}
-    google = {d: [h for h in v if "google" in h] for d, v in csp.items()}
-    assert {d: v for d, v in google.items() if v} == gis, google
-    for d, v in google.items():   # every accounts.google.com source carries a /gsi/ path, never the bare host
-        assert all(h.startswith("https://accounts.google.com/gsi/") for h in v if "accounts.google.com" in h), (d, v)
-    assert "frame-ancestors 'none'" in line
-    assert set(re.findall(r'fetch\("([^"]+)"', auth)) == {"/api/auth/config"}
-    assert set(re.findall(r'authPost\("([^"]+)"', auth)) == {"/api/auth/refresh", "/api/auth/link", "/api/auth/delete"}
-    assert "innerHTML" not in auth   # text only via textContent
-    assert re.findall(r'"(https://[^"]+)"', auth) == ["https://accounts.google.com/gsi/client"]   # the only outside URL: GIS, on demand
-    for gone in ("signInWithPopup(", "signInWithRedirect(", "getRedirectResult(", "getAuth(", "reauthenticateWithPopup("):
-        assert gone not in auth, gone   # these pull apis.google.com or frame a firebaseapp.com page
-    assert "signInWithCredential(AUTH.auth" in auth and "reauthenticateWithCredential(AUTH.user" in auth
-    assert "initializeAuth(app" in auth and "GoogleAuthProvider.credential(idToken)" in auth
-    assert auth.index("function authGisLoad") < auth.index("function authSignIn") and "authGisLoad().then" in auth
-    # the box: next to the Pro features only, hidden until configured; the script on / and /pro only
-    index = (web / "index.html").read_text(encoding="utf-8")
-    pro = (web / "pro.html").read_text(encoding="utf-8")
-    assert 'id="proAuth"' not in index   # RS103: the box is on /pro only
-    assert '<div id="ppAuth" class="auth-box" aria-live="polite" hidden></div>' in pro
-    assert re.search(r'<script src="auth\.js\?v=[0-9a-f]{10}" defer></script>', index)
-    assert re.search(r'<script src="/auth\.js\?v=[0-9a-f]{10}" defer></script>', pro)
-    for name in ("evals.html", "404.html"):
-        assert "auth.js" not in (web / name).read_text(encoding="utf-8"), name
-    assert 'typeof authHeader==="function"' in (web / "app.js").read_text(encoding="utf-8")
-    # copy rules (RS55, RS66) for the new script
-    string_lit = re.compile(r'"(?:[^"\\]|\\.)*"')
-    dashes = [m for l in auth.splitlines() for m in string_lit.findall(re.split(r"\s//\s|^\s*//", l)[0]) if "—" in m]
-    assert dashes == [] and not re.search("[\U0001F000-\U0001FAFF☀-➿✕×]", auth)
-    for s in ("Sign in with Google", "Sign out", "Delete my account", "does not cancel your Pro subscription", "Link my Pro key to this account"):
-        assert s in auth, s
-    # PRIVACY.md: the complete stored-data table names every field the code stores
-    priv = (ROOT / "PRIVACY.md").read_text(encoding="utf-8")
-    table = priv[priv.index("## What we store about you"):priv.index("## Web page")]
-    gjs = (ROOT / "functions" / "api" / "auth" / "google.js").read_text(encoding="utf-8")
-    fields = re.findall(r'"([a-z_]+)"', re.search(r"CLAIM_FIELDS = \[([^\]]+)\]", gjs).group(1))
-    assert fields == ["pro", "sub_id", "checked_at"]
-    built = re.search(r"function proClaims\([^)]*\) \{ return \{([^}]+)\}", gjs).group(1)
-    assert sorted(re.findall(r"([a-z_]+):", built)) == sorted(fields), built   # the one place claims are built
-    assert "CLAIM_FIELDS.includes(k)" in gjs   # setClaims refuses any other field
-    for f in fields:
-        assert "`%s`" % f in table, f
-    hint = re.search(r'var AUTH_HINT="([^"]+)"', auth).group(1)
-    assert "`%s`" % hint in table and 'localStorage.setItem(AUTH_HINT,"1")' in auth
-    assert set(re.findall(r'localStorage\.setItem\(([A-Z_]+)', auth)) == {"AUTH_HINT"}
-    for s in ("Firebase user id", "email address", "display name", "profile photo URL", "`google.com`", "created",
-              "last signed in", "IndexedDB", "Delete my account", "Sign out", "How long", "How to delete it", "Firebase Authentication"):
-        assert s in table, s
-    for doc, text in (("PRIVACY.md", priv), ("index.html", index)):
-        assert "Payment details are held only by Stripe." in text, doc
-    for host in ("accounts.google.com/gsi/", "identitytoolkit.googleapis.com", "securetoken.googleapis.com"):
-        assert host in priv, host
-    assert "Google's own cookies" in priv and "Replore sets no cookie" in priv and "apis.google.com" not in priv
-    # no "no account" claim survives where a visitor or a reader of the docs sees it; each says "optional Google sign-in"
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for doc, text in (("PRIVACY.md", priv), ("README.md", readme), ("index.html", index), ("pro.html", pro),
-                      ("app.js", (web / "app.js").read_text(encoding="utf-8")), ("auth.js", auth)):
-        assert not re.search(r"\bno (user )?accounts?\b", text, re.I), doc
-    for doc, text in (("PRIVACY.md", priv), ("README.md", readme), ("index.html", index)):
-        assert "optional google sign-in" in text.lower(), doc
-    # README owner steps
-    assert "FIREBASE_AUTH_DOMAIN" not in readme
-    for s in ("FIREBASE_SERVICE_ACCOUNT", "FIREBASE_API_KEY", "FIREBASE_GOOGLE_CLIENT_ID", "FIREBASE_PROJECT_ID", "Authorized domains", "Web client ID",
-              "Authorized JavaScript origins",
-              "`replore.cardzo.co.in` and `replore.pages.dev`", "Firebase Authentication\n   Admin", "enable **Google** only"):
-        assert s in readme, s
+def test_rs104_nothing_is_sold():
+    """RS104: free and open source. No plan, price, key, checkout or sign-in left on the site, in the server code or the plugin."""
+    web, fns = ROOT / "web", ROOT / "functions"
+    html = (web / "index.html").read_text(encoding="utf-8")
+    assert "Free, and the code is yours too" in html and 'href="/guides"' in html
+    assert "MIT License" in (ROOT / "LICENSE").read_text(encoding="utf-8")
+    for gone in (web / "pro.html", web / "auth.js", fns / "api" / "pro", fns / "api" / "auth", web / "vendor" / "firebase-12.19.0"):
+        assert not gone.exists(), gone
+    code = [p for d, pat in ((web, "*.js"), (web, "*.html"), (fns, "**/*.js"), (ROOT / "router" / "src", "*.js"), (ROOT / "scripts", "*.py")) for p in d.glob(pat)]
+    code += [ROOT / f for f in ("README.md", "PRIVACY.md", "server.json", "wrangler.toml", "web/_headers", "skills/find/SKILL.md")]
+    sold = re.compile(r"buy\.stripe|api\.stripe|STRIPE_SECRET|PRO_(URL|PRICE|SIGNING|LLM)|Get Pro\b|USD a (month|year)|Pro (key|plan|users?)\b")
+    for p in code:
+        hit = sold.search(p.read_text(encoding="utf-8"))
+        assert not hit, (p, hit)
 
 
 def test_vendored_motion_libraries_are_pinned_licensed_and_hashed():

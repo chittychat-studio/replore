@@ -100,7 +100,7 @@ def test_pypi_package_and_registry_entry_agree():
         mod, fn = target.split(":")
         src = (folder / (mod.split(".", 1)[1] + ".py")).read_text(encoding="utf-8")
         assert re.search(rf"^def {fn}\(", src, re.M), target
-    assert {e["name"] for e in pkg.get("environmentVariables", [])} <= {"GITHUB_TOKEN", "REPLORE_KEY"}
+    assert {e["name"] for e in pkg.get("environmentVariables", [])} <= {"GITHUB_TOKEN", "REPLORE_PLUGIN_KEY"}
     assert all(e["isRequired"] is False for e in pkg.get("environmentVariables", []))
 
 
@@ -109,20 +109,3 @@ def test_listing_doc_names_the_owner_steps():
     for s in ("claude.ai/directory/manage", "Plugin bundle", "Validate", "mcp-publisher login github",
               "mcp-publisher publish", "pulsemcp.com/submit", "glama.ai/mcp/servers", "video/"):
         assert s in doc, s
-
-
-def test_monetisation_plan_and_prices_stay_out_of_the_spec():
-    """RS88: the plan lists each step with a status; planned prices live only in docs/MONETIZATION.md."""
-    plan = (ROOT / "docs" / "MONETIZATION.md").read_text(encoding="utf-8")
-    for s in ("8 USD a month", "72 USD a year", "Stripe Payment Link", "99 USD a month", "25 USD a seat", "own GitHub token",
-              "0.011 USD per 1,000 neurons", "PRO_SIGNING_SECRET", "STRIPE_SECRET_KEY", "PRO_PRICE_IDS", "Stripe Tax",
-              "seller of record", "50% off", "duration **once**", "restricted key",
-              "https://replore.cardzo.co.in/pro?session_id={CHECKOUT_SESSION_ID}", "PyPI", "PulseMCP", "Anthropic paid plan"):
-        assert s in plan, s
-    assert "not verified" in plan.lower()
-    for status in ("done", "built", "owner step", "not started"):
-        assert status in plan, status
-    price = re.compile(r"\b(8|72|99|25) ?(USD|\$)|\$ ?(8|72|99|25)\b")
-    for doc in ("SPEC.md", "README.md"):
-        assert not price.search((ROOT / doc).read_text(encoding="utf-8")), doc
-    assert "—" not in plan
