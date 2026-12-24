@@ -286,7 +286,7 @@ def trust_lines(gh, tr, spdx, repo):
         if lic and spdx not in lic:
             lines.append(f"Package license {', '.join(lic)} (the GitHub repo says {spdx or 'none'})")
     elif pk and pk.get("status") == "none":
-        lines.append("Package no published package matched this repo")
+        lines.append("Package no published package matched this GitHub repo")
     elif not pk or pk.get("status") == "error":
         lines.append("Known vulnerabilities " + na)
     if gh and gh.get("limited"):
