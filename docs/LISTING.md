@@ -15,11 +15,13 @@ This repository itself is no longer submitted: it is large, and its media under 
 
 | Checked on 2026-12-24 | Result |
 |---|---|
-| `claude plugin validate` on the package | Passes |
-| `python tools/make_chatgpt_zip.py` in the package (its own limits check) | Passes, but the form still needs a demo video |
-| `agy plugin validate --strict` on the package | Three warnings: the package also holds the files Claude and ChatGPT read. No errors |
+| The Claude directory's own check on `replore-plugin/claude` | Passes, notes only |
+| `python tools/make_chatgpt_zip.py` in the package (its own limits check) | Passes. Demo video: `web/demo/replore-in-chatgpt.mp4` |
+| `agy plugin validate --strict` on the package | Two warnings: the package also holds the files ChatGPT reads. No errors |
 | The tool calls behind the package's five sample questions and its harmful one, on the live server | Right answers; the harmful search is refused |
-| The package used inside each app | **Not done yet**: do this before each submit |
+| Claude Code, plugin loaded from `replore-plugin/claude` | Both tools used, right answers |
+| ChatGPT, server added as a custom one | All five sample questions right; two that should not use Replore did not |
+| Antigravity | **Not tried yet** |
 
 ## 1. Claude (Anthropic directory)
 
@@ -27,13 +29,14 @@ Docs: [submit](https://claude.com/docs/plugins/submit), [checklist](https://clau
 [connector submission](https://claude.com/docs/connectors/building/submission.md).
 
 1. Use an account on a **paid Claude plan**; free accounts cannot submit. On a Team or Enterprise plan an owner submits.
-2. In Claude: Settings, Connectors, Add custom connector, paste the server address, and ask the first three questions in "Test questions" below.
-   The form asks you to confirm that you ran every tool.
-3. Open <https://claude.ai/directory/manage>, select **Submit new**, then one of:
-   - **MCP connector** for claude.ai, the desktop app and phones. Paste the server address; authentication: none.
-     The web name (slug) in the listing is permanent once published: use `replore`.
-   - **Plugin bundle** for Claude Code. Repository `chittychat-studio/replore-plugin`, branch `main`, plugin path empty, then **Validate**.
-4. Paste the listing copy and data answers below, read and tick the acknowledgements, then submit.
+2. Open <https://claude.ai/directory/manage>, select **Submit new**, then **Plugin bundle**. Repository
+   `https://github.com/chittychat-studio/replore-plugin/tree/main/claude`, then **Validate**. The listing is read from the package.
+3. Data answers: no personal data; no other services; retention under 30 days (search words stay in the cache for up to an
+   hour); not for under 18s.
+4. Read and tick the four statements, then submit.
+
+**Why not the MCP connector form:** it says servers that call a third-party API they do not control are "typically not accepted",
+and Replore reads GitHub's. Tool descriptions must also hold no instructions to the model (tested).
 
 ## 2. ChatGPT (OpenAI plugin directory)
 
@@ -41,9 +44,9 @@ Docs: [submission](https://developers.openai.com/apps-sdk/deploy/submission), [r
 
 1. On platform.openai.com, finish **identity verification** (individual or business) in the organisation settings. Use a
    project without EU data residency.
-2. In ChatGPT, turn on developer mode, create an app with the server address and no sign-in, and run all eight test
-   questions below. **Record the screen**: a demo video at a public address is required.
-3. In `replore-plugin`, run `python tools/make_chatgpt_zip.py <video address>`. It writes the zip, with the tests and links inside.
+2. In ChatGPT: Plugins, Add, Add custom MCP server, the server address, no authentication. Pick Replore with `@Replore` in
+   each question: without it ChatGPT may answer from its own knowledge.
+3. In `replore-plugin`, run `python tools/make_chatgpt_zip.py https://replore.cardzo.co.in/demo/replore-in-chatgpt.mp4`. It writes the zip, with the tests and links inside.
 4. Open <https://platform.openai.com/plugins>, select **Upload new or existing plugin** and choose the zip.
 5. The form gives a domain token. Put that text alone in `web/.well-known/openai-apps-challenge` here, merge, and check that
    `https://replore.cardzo.co.in/.well-known/openai-apps-challenge` shows exactly it.
@@ -163,8 +166,8 @@ Steps:
 
 ## Owner checklist
 
-- [ ] Claude: paid plan, try the connector, then submit the connector and the package (section 1).
-- [ ] ChatGPT: identity verified, demo video recorded, zip uploaded, domain token merged, submit (section 2).
+- [ ] Claude: submit the plugin bundle (section 1).
+- [ ] ChatGPT: upload the zip, merge the domain token, submit (section 2).
 - [ ] Antigravity: decide whether to fill in the partner form (section 3).
 - [ ] MCP registry: PyPI account with 2FA, upload `replore-mcp`, `mcp-publisher login github` and `publish` (section 4).
 - [ ] Glama Add Server; PulseMCP when it reopens (section 5).
