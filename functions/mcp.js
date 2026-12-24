@@ -102,17 +102,25 @@ async function callFind(a, search) {
   return say(text, { searches, ...(note && { note }), repos });
 }
 
+function licenceOf(l) {   // RS105: GitHub answers NOASSERTION when there is a licence file it cannot name
+  const id = l && l.spdx_id;
+  if (!l) return ["none found", "No licence was found: ask the owner before you reuse the code"];
+  if (OPEN.has(id)) return [id, licenceUse(id)];
+  if (id && id !== "NOASSERTION" && /^[A-Za-z0-9.+-]{1,40}$/.test(id)) return [id, "Not on our list of open source licences: read its terms before you reuse the code"];
+  return ["unclear", "There is a licence file, but GitHub could not tell which licence it is: read it before you reuse the code"];
+}
+
 async function checkOne(name, get, fetchImpl) {
   let res, j;
   try { res = await get("/repos/" + name); if (res.ok) j = await res.json(); } catch { return { name, status: "could_not_check" }; }
   if (res.status === 404 || res.status === 451) return { name, status: "not_found" };
   if (res.status === 403 || res.status === 429) return { name, status: "busy" };
   if (!j || !validRepo(j.full_name)) return { name, status: "could_not_check" };
-  const full = j.full_name, lang = Object.prototype.hasOwnProperty.call(ECOSYSTEM, j.language) ? j.language : "", spdx = j.license && OPEN.has(j.license.spdx_id) ? j.license.spdx_id : "";
+  const full = j.full_name, lang = Object.prototype.hasOwnProperty.call(ECOSYSTEM, j.language) ? j.language : "", [licence, licence_meaning] = licenceOf(j.license);
   const [t, rel] = await Promise.all([trustFor(full, lang, fetchImpl), get("/repos/" + full + "/releases/latest").then(async (r) => (r.status === 404 ? "none" : r.ok ? await r.json() : null)).catch(() => null)]);
   const sc = t.scorecard.status === "ok" ? t.scorecard : null, pk = t.package.status === "ok" ? t.package : null;
   const tag = rel && rel !== "none" && /^[A-Za-z0-9.+_~@/-]{1,64}$/.test(rel.tag_name || "") ? rel.tag_name + (/^\d{4}-\d{2}-\d{2}/.test(rel.published_at || "") ? ", " + rel.published_at.slice(0, 10) : "") : null;
-  return { name: full, status: "checked", url: "https://github.com/" + full, licence: spdx || "none found", licence_meaning: spdx ? licenceUse(spdx) : "No open source licence was found: check the repo before you reuse its code",
+  return { name: full, status: "checked", url: "https://github.com/" + full, licence, licence_meaning,
     archived: !!j.archived, last_updated: /^\d{4}-\d{2}-\d{2}/.test(j.pushed_at || "") ? j.pushed_at.slice(0, 10) : "unknown", security_score: sc ? sc.score : null, maintained_score: sc ? sc.maintained : null,
     package: pk ? pk.name + " " + pk.version : null, known_vulnerabilities: pk ? pk.advisoryCount : null, advisories: pk ? pk.advisories : [], install: pk && INSTALL[pk.system] ? INSTALL[pk.system] + pk.name : null,
     latest_release: rel === "none" ? "no releases yet" : tag, _none: { score: t.scorecard.status === "none", pkg: t.package.status === "none" || t.package.status === "skipped" } };
