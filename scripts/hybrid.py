@@ -16,7 +16,7 @@ import urllib.request
 from collections import Counter
 
 ENDPOINT = "https://replore.cardzo.co.in/api/relevance"
-# RS34h / RS87: a key goes only to Replore's own hosts (production, or one preview label under replore.pages.dev), https, no port
+# RS34h: a key goes only to Replore's own hosts (production, or one preview label under replore.pages.dev), https, no port
 KEY_HOST = re.compile(r"replore\.cardzo\.co\.in|([a-z0-9-]{1,63}\.)?replore\.pages\.dev")
 
 
@@ -30,7 +30,7 @@ def key_host_ok(url):
 
 
 def replore_key():
-    """RS87: the Pro key (REPLORE_KEY) or the older shared plugin key (REPLORE_PLUGIN_KEY). Never printed or logged."""
+    """RS34g: the server key, REPLORE_PLUGIN_KEY (REPLORE_KEY is the older name). Never printed or logged."""
     return (os.environ.get("REPLORE_KEY") or os.environ.get("REPLORE_PLUGIN_KEY") or "").strip() or None
 
 
@@ -115,7 +115,7 @@ def semantic(description, rows, endpoint=ENDPOINT, timeout=12, opener=None):
                                   "topics": list(r.get("topics") or [])[:5]} for r in rows[:30]]},
                       ensure_ascii=False).encode("utf-8")   # non-ASCII stays one character, so the body fits the server cap
     headers = {"Content-Type": "application/json", "User-Agent": "replore-plugin"}
-    key = replore_key()   # RS87 Pro key or RS34g plugin key; never printed
+    key = replore_key()   # RS34g server key; never printed
     if key and key_host_ok(endpoint):   # RS34h: only to Replore's hosts
         headers["X-Replore-Plugin-Key"] = key
     req = urllib.request.Request(endpoint, data=body, method="POST", headers=headers)

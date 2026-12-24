@@ -11,7 +11,7 @@ const DAY0 = Date.UTC(2026, 9, 25), CHECKS = 25000, VISITORS = 10000;
 let seed = 20261025; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 const between = (a, b) => a + rnd() * (b - a);
 
-async function simulate({ budget, proBudget, label }) {
+async function simulate({ budget, label }) {
   seed = 20261025;
   let T = DAY0; const now = () => T;
   const kv = new Map(); let alarmAt = null;
@@ -19,7 +19,7 @@ async function simulate({ budget, proBudget, label }) {
     async setAlarm(t) { alarmAt = t; }, async getAlarm() { return alarmAt; } };
   const svc = new RouterService(storage, { now, random: rnd }); await svc.init();
   const env = { AI: { run() {} }, LLM_API_KEY: "free", MISTRAL_API_KEY: "mis", PAID_LLM_API_KEY: "paid",
-    ROUTER_DAILY_BUDGET_USD: String(budget), PRO_LLM_DAILY_BUDGET_USD: String(proBudget) };
+    ROUTER_DAILY_BUDGET_USD: String(budget) };
   const { cfg } = await routerCatalog(env, ["@cf/mistralai/mistral-small-3.1-24b-instruct"]);
   const byId = Object.fromEntries(cfg.providers.map(p => [p.id, p]));
   const freeIds = cfg.providers.filter(p => p.pool === "free").map(p => p.id);
@@ -65,12 +65,11 @@ async function simulate({ budget, proBudget, label }) {
     await fireAlarms(arrivals[k]);
     T = Math.max(T, arrivals[k]);
     const iso = isolates[k % isolates.length], u = rnd();
-    const tier = u < 0.01 ? "pro" : "free";
-    const credit = tier === "pro" || u > 0.9 ? { kind: "none" } : { kind: "anon", id: "ip" + Math.floor(VISITORS * rnd() ** 2) };   // heavy head
+    const credit = u > 0.9 ? { kind: "none" } : { kind: "anon", id: "ip" + Math.floor(VISITORS * rnd() ** 2) };   // heavy head
     let reports = iso.pending; iso.pending = []; let parent = null, left = 4500, exclude = [], done = false, ranWork = false;
     stats.checks++;
     for (let a = 0; a < P.MAX_ATTEMPTS && left >= 1000; a++) {
-      const res = await svc.acquire({ cfg, reports, check: { tier, credit: parent ? null : credit, parent, exclude, estIn: P.estTokens(1900 * 3.6), leftMs: left } });
+      const res = await svc.acquire({ cfg, reports, check: { credit: parent ? null : credit, parent, exclude, estIn: P.estTokens(1900 * 3.6), leftMs: left } });
       reports = [];
       if (!res.grant) { stats.denied[res.deny] = (stats.denied[res.deny] || 0) + 1; break; }
       const g = res.grant, p = byId[g.id]; parent = parent || g.check; stats.attempts++;
@@ -99,9 +98,9 @@ async function simulate({ budget, proBudget, label }) {
 
   const usage = svc.sched.usage, s = svc.sched.status();
   const billed = id => real[id] ? real[id].billed : 0;
-  const paidId = cfg.providers.find(p => p.pool === "paid")?.id, proId = cfg.providers.find(p => p.pool === "pro")?.id;
+  const paidId = cfg.providers.find(p => p.pool === "paid")?.id;
   const out = { label, checks: stats.checks, attempts: stats.attempts, served: stats.served, keywordOnly: stats.denied.keyword || 0, denied: stats.denied,
-    paidUsd: +billed(paidId).toFixed(4), proUsd: +billed(proId).toFixed(4), ledgerPaid: s.budgets.paid.spent, ledgerPro: s.budgets.pro.spent,
+    paidUsd: +billed(paidId).toFixed(4), ledgerPaid: s.budgets.paid.spent,
     doRequests: usage.requests, rowsWritten: usage.rows, violations,
     perProvider: Object.fromEntries(cfg.providers.map(p => [p.id, { calls: real[p.id].calls, rpd: real[p.id].rpd, tpd: real[p.id].tpd, neurons: Math.round(real[p.id].neu),
       peakRpm: real[p.id].peakRpm, peakTpm: real[p.id].peakTpm }])) };
@@ -114,7 +113,7 @@ async function simulate({ budget, proBudget, label }) {
     if (L.rpm) assert.ok(r.peakRpm <= L.rpm, p.id + " rpm"); if (L.tpm) assert.ok(r.peakTpm <= L.tpm, p.id + " tpm");
     if (L.neurons) assert.ok(r.neu <= L.neurons, p.id + " neurons");
   }
-  assert.ok(billed(paidId) <= budget + 1e-9, "paid spend never above the cap"); assert.ok(billed(proId) <= proBudget + 1e-9, "Pro spend never above its cap");
+  assert.ok(billed(paidId) <= budget + 1e-9, "paid spend never above the cap");
   assert.ok(svc.sched.spend.paid.spent + 1e-9 >= billed(paidId), "the ledger never under-counts what was billed");   // unrounded
   assert.strictEqual(stats.paidWhileFreeOpen, 0, "paid used only when every free provider was blocked");
   if (!(budget > 0)) assert.ok(!stats.served.paid, "budget 0: paid overflow off");
@@ -124,8 +123,8 @@ async function simulate({ budget, proBudget, label }) {
 }
 
 const t0 = Date.now();
-const a = await simulate({ budget: 0, proBudget: 0, label: "defaults (budget 0)" });
-const b = await simulate({ budget: 4, proBudget: 1, label: "budget $4 + Pro $1" });
+const a = await simulate({ budget: 0, label: "defaults (budget 0)" });
+const b = await simulate({ budget: 4, label: "budget $4" });
 for (const r of [a, b]) {
   const { perProvider, ...head } = r;
   console.log(JSON.stringify(head));

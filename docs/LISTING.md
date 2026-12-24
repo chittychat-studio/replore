@@ -80,9 +80,9 @@ Docs: [Submit your plugin](https://claude.com/docs/plugins/submit), [pre-submiss
   user's IP address, under GitHub's privacy statement. When the user asks for the safety check, it sends public repo
   names (and their language) to GitHub, OpenSSF Scorecard (api.securityscorecards.dev) and deps.dev (api.deps.dev).
 - **Credentials:** none required. If the user sets `GITHUB_TOKEN`, it is sent only to GitHub to raise the rate limit
-  and is never printed or logged. If the user sets a Replore Pro key (`REPLORE_KEY`) and asks for meaning ranking
+  and is never printed or logged. If the user sets a server key (`REPLORE_PLUGIN_KEY`) and asks for meaning ranking
   (`--semantic`), the key and the project description go only to Replore's own server function (replore.cardzo.co.in),
-  which checks the key's signature, asks Stripe only whether its subscription is active, and stores neither.
+  which stores neither.
 - **Local storage:** an optional security log, off by default. Only if the user sets `REPLORE_SECURITY_LOG`, a hook
   writes flagged prompts (first 200 characters) to a log file **on the user's own machine**; it is never transmitted.
 - **Third parties:** GitHub, OpenSSF Scorecard, deps.dev (only on request), Replore's server (only with `--semantic`).
@@ -100,7 +100,7 @@ The registry lists metadata only; the code must be in a package registry. Replor
 package is named for the server so that a client which launches it with `uvx replore-mcp` (the registry's
 `runtimeHint`) starts the server, not the CLI. `server.json` at the repo root is the registry entry:
 name `io.github.chittychat-studio/replore`, package `pypi` / `replore-mcp`, transport `stdio`, optional
-`GITHUB_TOKEN` and `REPLORE_KEY`. Ownership proof for PyPI is the line `mcp-name: io.github.chittychat-studio/replore`
+`GITHUB_TOKEN` and `REPLORE_PLUGIN_KEY`. Ownership proof for PyPI is the line `mcp-name: io.github.chittychat-studio/replore`
 in the package README; it is in `README.md` as an HTML comment.
 
 Steps:

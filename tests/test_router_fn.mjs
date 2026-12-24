@@ -3,9 +3,6 @@
 import assert from "node:assert";
 import * as fn from "../functions/api/relevance.js";
 import { RouterService } from "../router/src/service.js";
-import { signedInUser } from "../functions/api/auth/session.js";
-// RS96 + RS94 merged: signed-in users are counted by uid out of the box (the hook defaults to RS94's signedInUser)
-assert.strictEqual(fn.signedInHookNow(), signedInUser, "sign-in hook wired by default");
 
 const repos = [
   { name: "a/landing", description: "landing page template", topics: ["react"] },
@@ -45,7 +42,7 @@ const post = (env, f, { query = "a site for my bakery", headers = {}, ip } = {})
     headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip || "203.0.113." + (++ipn % 250), ...headers },
     body: JSON.stringify({ query, repos }) }),
   env: { ALLOW_NO_TURNSTILE: "1", ...env }, waitUntil: p => p }, f);
-const reset = () => { fn.ROUTER_CLIENT.reset(); fn.resetRateLimit(); fn.setSignedInHook(null); };
+const reset = () => { fn.ROUTER_CLIENT.reset(); fn.resetRateLimit();  };
 const nocache = { caches: undefined };
 globalThis.caches = undefined;   // the edge cache is exercised separately below
 
@@ -88,18 +85,18 @@ console.log("no binding = today's chain ok");
   for (const v of R.svc.storage.kv.values()) assert.ok(!v.includes("198.51.100"), "no IP in storage"); }
 console.log("credits via the function ok");
 
-// ---- the cache: a hit spends no credit and makes no DO call; only Workers AI / Pro answers are stored ----
+// ---- the cache: a hit spends no credit and makes no DO call; only Workers AI answers are stored ----
 { reset(); const R = await router(), f = provider(), store = new Map();
   const cache = { match: async k => store.get(k.url), put: async (k, v) => { store.set(k.url, v.clone ? v.clone() : v); } };
   const env = { ROUTER: R.ROUTER, AI: AIok, LLM_API_KEY: SECRETS.LLM_API_KEY };
-  const a = await fn.cachedJudge("q one", repos, env, f, cache, "https://replore.cardzo.co.in", undefined, 4500, { tier: "free", credit: { kind: "anon", id: "1.2.3.4" } });
+  const a = await fn.cachedJudge("q one", repos, env, f, cache, "https://replore.cardzo.co.in", undefined, 4500, { credit: { kind: "anon", id: "1.2.3.4" } });
   assert.strictEqual(a.status, 200); assert.ok(a.cacheable); assert.strictEqual(store.size, 1);
   const before = R.calls.acquire;
-  const b = await fn.cachedJudge("q one", repos, env, f, cache, "https://replore.cardzo.co.in", undefined, 4500, { tier: "free", credit: { kind: "anon", id: "1.2.3.4" } });
+  const b = await fn.cachedJudge("q one", repos, env, f, cache, "https://replore.cardzo.co.in", undefined, 4500, { credit: { kind: "anon", id: "1.2.3.4" } });
   assert.ok(b.cached); assert.strictEqual(R.calls.acquire, before, "a cache hit never reaches the DO");
   // Groq free answer (Workers AI used up) is not cached
   const env2 = { ROUTER: R.ROUTER, AI: AIdown, LLM_API_KEY: SECRETS.LLM_API_KEY };
-  const c = await fn.cachedJudge("q two", repos, env2, f, cache, "https://replore.cardzo.co.in", undefined, 4500, { tier: "free", credit: { kind: "none" } });
+  const c = await fn.cachedJudge("q two", repos, env2, f, cache, "https://replore.cardzo.co.in", undefined, 4500, { credit: { kind: "none" } });
   assert.strictEqual(c.status, 200); assert.ok(!c.cacheable); assert.strictEqual(store.size, 1); }
 console.log("cache ok");
 
@@ -145,31 +142,16 @@ console.log("refund rules ok");
   const spent = R2.svc.sched.spend.paid.spent; assert.ok(spent > 0 && spent < 0.001, spent); }
 console.log("paid overflow ok");
 
-// ---- Pro: the Pro model first (cacheable), own budget ----
-{ reset(); const R = await router(), f = provider();
-  const env = { ROUTER: R.ROUTER, AI: AIok, LLM_API_KEY: SECRETS.LLM_API_KEY, PAID_LLM_API_KEY: SECRETS.PAID_LLM_API_KEY, PRO_LLM_DAILY_BUDGET_USD: "1" };
-  const out = await fn.routedJudge("q", repos, env, f, 4500, { tier: "pro", credit: { kind: "none" } });
-  assert.strictEqual(out.status, 200); assert.ok(out.cacheable); assert.deepStrictEqual(f.calls.map(c => c.model), ["openai/gpt-oss-120b"]);
-  assert.strictEqual(f.calls[0].key, SECRETS.PAID_LLM_API_KEY); assert.ok(R.svc.sched.spend.pro.spent > 0);
-  // a signed-in Pro user (RS94 hook) is Pro too; with no hook nobody is signed in
-  fn.setSignedInHook(async () => ({ uid: "u_123", pro: true }));
-  assert.deepStrictEqual(await fn.routerContext(new Request("https://x/", { headers: { "CF-Connecting-IP": "1.1.1.1" } }), env), { tier: "pro", credit: { kind: "none" } });
-  fn.setSignedInHook(async () => ({ uid: "u_123", pro: false }));
-  assert.deepStrictEqual(await fn.routerContext(new Request("https://x/", { headers: { "CF-Connecting-IP": "1.1.1.1" } }), env), { tier: "free", credit: { kind: "user", id: "u_123" } });
-  fn.setSignedInHook(async () => { throw new Error("bad token"); });
-  assert.deepStrictEqual((await fn.routerContext(new Request("https://x/", { headers: { "CF-Connecting-IP": "1.1.1.1" } }), env)).credit, { kind: "anon", id: "1.1.1.1" });
-  fn.setSignedInHook(null);
-  assert.deepStrictEqual((await fn.routerContext(new Request("https://x/", { headers: { Authorization: "Bearer forged", "CF-Connecting-IP": "1.1.1.1" } }), env)).credit, { kind: "anon", id: "1.1.1.1" });
-  // signed-in credits: 20, keyed by uid
-  fn.setSignedInHook(async () => ({ uid: "u_456", pro: false }));
-  const j = await (await post({ ...env, PRO_LLM_DAILY_BUDGET_USD: "0" }, f)).json(); assert.deepStrictEqual(j.credits, { left: 19, cap: 20 });
-  fn.setSignedInHook(null); }
-console.log("pro + signed-in hook ok");
+// ---- who is counted: the eval key has no cap, everyone else is keyed by IP; an Authorization header changes nothing ----
+{ const env = { ROUTER: (await router()).ROUTER }, ctx = h => fn.routerContext(new Request("https://x/", { headers: { "CF-Connecting-IP": "1.1.1.1", ...h } }), env);
+  assert.deepStrictEqual(ctx({ Authorization: "Bearer forged" }), { credit: { kind: "anon", id: "1.1.1.1" } });
+  assert.strictEqual(fn.routerContext(new Request("https://x/"), {}), null); }
+console.log("router context ok");
 
 // ---- DO down: 250 ms deadline, no paid call, free chain in the isolate, breaker after 3 ----
 { reset(); let hung = 0; const ROUTER = { idFromName: () => "g", get: () => ({ acquire: () => { hung++; return new Promise(() => {}); }, report: () => new Promise(() => {}) }) };
   const f = provider();
-  const env = { ROUTER, AI: AIdown, LLM_API_KEY: SECRETS.LLM_API_KEY, PAID_LLM_API_KEY: SECRETS.PAID_LLM_API_KEY, ROUTER_DAILY_BUDGET_USD: "4", PRO_LLM_DAILY_BUDGET_USD: "1" };
+  const env = { ROUTER, AI: AIdown, LLM_API_KEY: SECRETS.LLM_API_KEY, PAID_LLM_API_KEY: SECRETS.PAID_LLM_API_KEY, ROUTER_DAILY_BUDGET_USD: "4" };
   const t0 = Date.now(), r = await post(env, f, { headers: { "X-Replore-Diag": "1" } }), took = Date.now() - t0, j = await r.json();
   assert.strictEqual(r.status, 200); assert.ok(took < 1500, took); assert.ok(!("credits" in j), "credits not enforced without the DO");
   assert.deepStrictEqual(f.calls.map(c => c.key), [SECRETS.LLM_API_KEY], "free only: the paid key is never used without the ledger");
@@ -190,7 +172,7 @@ console.log("DO down ok");
     : { headers: { "x-ratelimit-limit-tokens": "6000", "x-ratelimit-remaining-tokens": "5000", "x-ratelimit-limit-requests": "900", "x-ratelimit-remaining-requests": "899" } });
   const env = { ROUTER: R.ROUTER, AI: AIdown, LLM_API_KEY: SECRETS.LLM_API_KEY };
   for (let i = 0; i < 3; i++) await post(env, f);
-  await fn.routedJudge("q", repos, env, f, 4500, { tier: "free", credit: { kind: "none" } });   // flushes pending reports
+  await fn.routedJudge("q", repos, env, f, 4500, { credit: { kind: "none" } });   // flushes pending reports
   const st = R.svc.sched.status(), by = Object.fromEntries(st.providers.map(p => [p.id, p]));
   assert.strictEqual(by["groq:openai/gpt-oss-20b"].state, "DISABLED");
   const learned = st.providers.filter(p => p.learned.tpm === 6000); assert.ok(learned.length >= 1, JSON.stringify(st.providers.map(p => p.learned)));
@@ -201,7 +183,7 @@ console.log("learning ok");
 { reset(); const R = await router(), lines = [], real = console.log; console.log = (...a) => lines.push(a.join(" "));
   let texts = [];
   try {
-    const env = { ROUTER: R.ROUTER, AI: AIdown, ...SECRETS, ROUTER_DAILY_BUDGET_USD: "4", PRO_LLM_DAILY_BUDGET_USD: "1" };
+    const env = { ROUTER: R.ROUTER, AI: AIdown, ...SECRETS, ROUTER_DAILY_BUDGET_USD: "4" };
     const f = provider(() => ({ status: 500, text: "upstream said " + SECRETS.LLM_API_KEY }));
     for (let i = 0; i < 3; i++) texts.push(await (await post(env, f, { headers: { "X-Replore-Diag": "1" } })).text());
     const g = u => fn.onRequestGet({ request: new Request(u.url, { headers: u.h || {} }), env });

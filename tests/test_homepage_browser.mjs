@@ -82,6 +82,6 @@ try{
   assert.equal(await wide(),0); await phone.locator('#navToggle').click(); assert.ok(await phone.locator('#pluginBtn').isVisible()); await phone.locator('#navToggle').click();
   await phone.locator('#q').fill('an invoicing app with Stripe payments and login'); await phone.locator('#go').click(); await phone.locator('.res-lead').waitFor();
   assert.equal(await wide(),0); assert.equal(await phone.locator('.bag-go > *:visible').count(),1); await phone.locator('#prdGo').click(); await phone.locator('#prdOpen').waitFor();
-  for(const u of ['/pro','/evals','/404']){ await phone.goto(base+u); assert.equal(await phone.locator('h1').count(),1,u); assert.equal(await wide(),0,u); }
+  for(const u of ['/guides','/evals','/404']){ await phone.goto(base+u); assert.equal(await phone.locator('h1').count(),1,u); assert.equal(await wide(),0,u); }
   assert.deepEqual(errors,[]); console.log('homepage browser suite ok');
 }finally{ clearTimeout(killer); await browser.close(); server.close(); }
