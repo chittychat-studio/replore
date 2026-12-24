@@ -1,6 +1,6 @@
 // SPEC RS98 — Replore Templates showroom. Cloudflare Pages Function for /templates and /templates/*.
-// Passes GET/HEAD through to the storefront's own Pages project (TEMPLATES_ORIGIN). Nothing of the paid templates lives
-// in this public repo. Fail closed: no or bad origin = 503, upstream failure = 502, never a page from anywhere else (RS7).
+// Passes GET/HEAD through to the storefront's own Pages project (TEMPLATES_ORIGIN). The templates and the gallery live in
+// their own public repo (chittychat-studio/replore-templates). Fail closed: no or bad origin = 503, upstream failure = 502, never a page from anywhere else (RS7).
 
 const UPSTREAM_MS = 10000;
 // RS98: the request headers worth forwarding; everything else (cookies, Authorization, Replore keys) stays here

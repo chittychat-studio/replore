@@ -218,7 +218,7 @@ def test_raw_github_items_give_the_same_bm25_as_the_page():
 
 
 def test_pro_key_preferred_and_sent_only_to_replore_hosts(monkeypatch):
-    """RS87 + RS34h: REPLORE_KEY wins over REPLORE_PLUGIN_KEY; a key never goes to another host or a port."""
+    """RS34h: REPLORE_KEY wins over REPLORE_PLUGIN_KEY; a key never goes to another host or a port."""
     got = []
     def cap(req, timeout):
         got.append((req.full_url, req.get_header("X-replore-plugin-key")))

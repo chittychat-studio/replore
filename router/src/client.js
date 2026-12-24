@@ -60,21 +60,14 @@ export async function routerCatalog(env, waiModels) {
       limits: parseLimits(env.MISTRAL_LIMITS, P.MISTRAL_DEFAULT_LIMITS), maxOut: maxOutFor(mModel), keyTag: await keyTag(env.MISTRAL_API_KEY) });
     keys.set(id, { key: env.MISTRAL_API_KEY, base: MISTRAL_BASE, model: mModel });
   }
-  const budgets = { paid: usd(env.ROUTER_DAILY_BUDGET_USD), pro: usd(env.PRO_LLM_DAILY_BUDGET_USD) };
+  const budgets = { paid: usd(env.ROUTER_DAILY_BUDGET_USD) };
   if (env.PAID_LLM_API_KEY && budgets.paid > 0) {   // default budget 0 = paid overflow off
     const model = env.PAID_LLM_MODEL || "openai/gpt-oss-20b", base = String(env.PAID_LLM_BASE_URL || GROQ_BASE).replace(/\/+$/, ""), id = "paid:" + model;
     providers.push({ id, kind: isGroq(base) ? "groq" : "openai", pool: "paid", group: P.GROUP.paid, model, base, limits: { ...P.GROQ_PAID_LIMITS },
       price: priceFor(model, env, "PAID_LLM"), maxOut: maxOutFor(model), keyTag: await keyTag(env.PAID_LLM_API_KEY) });
     keys.set(id, { key: env.PAID_LLM_API_KEY, base, model });
   }
-  const proKey = env.PRO_LLM_API_KEY || env.PAID_LLM_API_KEY;   // one Groq account: the paid key serves Pro unless a Pro key is set
-  if (proKey && budgets.pro > 0) {
-    const model = env.PRO_LLM_MODEL || "openai/gpt-oss-120b", base = String(env.PRO_LLM_BASE_URL || GROQ_BASE).replace(/\/+$/, ""), id = "pro:" + model;
-    providers.push({ id, kind: isGroq(base) ? "groq" : "openai", pool: "pro", group: P.GROUP.pro, model, base, limits: { ...P.GROQ_PAID_LIMITS },
-      price: priceFor(model, env, "PRO_LLM"), maxOut: maxOutFor(model), cacheable: true, keyTag: await keyTag(proKey) });
-    keys.set(id, { key: proKey, base, model });
-  }
-  const credits = { anon: int(env.ROUTER_CREDITS_ANON, P.CREDITS_ANON), user: int(env.ROUTER_CREDITS_SIGNED_IN, P.CREDITS_SIGNED_IN) };
+  const credits = { anon: int(env.ROUTER_CREDITS_ANON, P.CREDITS_ANON) };
   return { cfg: { providers, budgets, credits }, keys };
 }
 
