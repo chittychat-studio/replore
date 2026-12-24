@@ -1445,6 +1445,15 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   **What stays.** The daily AI allowance (RS96) protects the shared free allowance; it is a cost limit, not a tier, and copy may
   state its number only while the router is bound. The router keeps two pools, free and paid overflow. The meaning route
   still needs the server key (RS34g), because it has no bot check.
+- **RS105** Hosted MCP server (owner 2026-12-24: "have our plugin mcp sorted properly so that we can submit to chatgpt and claude
+  and antogravity"). `functions/mcp.js` answers `https://replore.cardzo.co.in/mcp` over Streamable HTTP, stateless, with no
+  sign-in. Two read-only tools: `find_repos` (1 to 4 searches, the RS2 to RS5, RS14, RS15, RS18, RS78a and RS83 rules, 12 repos) and
+  `check_repos` (1 to 3 repos, the RS53b sources; three keeps a check under Cloudflare's 50 outgoing calls). The rules are in
+  `functions/lib/engine.js` and run against the same fixtures as scout.py and app.js (`tests/test_mcp_fn.mjs`).
+  Every tool has a title, all three hints, and an output schema its answers are tested against. Bad input, a refused search or a failed source
+  returns an error, never a partial or remembered list (RS7). Answers start with the RS9 data guard. Searches are not logged; GitHub's
+  answers are cached for one hour. The optional secret `GITHUB_TOKEN` goes to api.github.com only and is never shown.
+  The packages that point AI apps at it are in their own small repo, `chittychat-studio/replore-plugin`.
 - **RX1** Scraping github.com HTML, or any non-API source.
 - **RX2** Caching results on disk. (Scope: the plugin and its scripts. A server-side index of repo metadata is allowed only as RS42 Phase 2, after its gates.)
 - **RX3** Ranking by forks, trending or download counts. (Relevance, stars and license-freedom are the only

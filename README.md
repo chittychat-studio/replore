@@ -210,6 +210,16 @@ Replore is model-agnostic. The `/plugin install` command above is Claude Code-on
 same engine through **MCP** (Model Context Protocol), the open tool-connection standard Codex, Cursor, Gemini CLI,
 VS Code Copilot, Windsurf and Cline all support — whatever model they run. No API key.
 
+**Quickest: use the hosted server.** Nothing to install and no Python (SPEC RS105). Add this address as a remote (Streamable
+HTTP) server in ChatGPT, Claude, Antigravity, Cursor or any app that takes one:
+
+```
+https://replore.cardzo.co.in/mcp
+```
+
+Ready-made packages for each app are in [chittychat-studio/replore-plugin](https://github.com/chittychat-studio/replore-plugin).
+To run everything on your own computer instead, follow the steps below.
+
 **1. Get Replore.** Needs Python 3.11+ and git (no git? on GitHub click **Code → Download ZIP** and unzip). On
 Windows, type `python` wherever this says `python3`.
 

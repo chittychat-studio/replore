@@ -16,6 +16,10 @@ How to cut a release: README, Development (SPEC RS81).
 - The home page no longer states a daily search limit that was not switched on.
 - The plugin's meaning-ranking key is `REPLORE_PLUGIN_KEY`; `REPLORE_KEY` still works.
 
+### Hosted MCP server
+- `https://replore.cardzo.co.in/mcp`: `find_repos` and `check_repos` for ChatGPT, Claude, Antigravity and any MCP client that
+  takes a web address. No sign-in, no Python, no log of searches (RS105). Terms of use are in `TERMS.md`.
+
 ### Web page redesign
 - A new site told as one story: a calm light look, one stylesheet and one type family, Leo's scout poses, a new icon,
   and the answer straight under the search bar (RS103).
