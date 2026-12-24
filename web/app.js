@@ -706,8 +706,6 @@ var TS_LATE={late:true};
 function tokenWithin(ms){ return new Promise(function(ok){ var done=false;
   turnstileToken().then(function(v){ if(!done){ done=true; ok(v); } },function(){ if(!done){ done=true; ok(""); } });
   (function tick(){ setTimeout(function(){ if(done) return; if(window.__tsInteractive) return tick(); done=true; ok(TS_LATE); },ms); })(); }); }
-// RS87: a saved Replore Pro key rides in the plugin-key header on /api/relevance only: proKeyHeader() in pro-core.js
-// (loaded before this file), never in a URL, a log or the feedback form.
 var AI_OFF_KEY="replore_ai_off_until";   // RS41: only a reset time, set when the daily AI allowance is used up
 function aiOffUntil(){ try{ return +localStorage.getItem(AI_OFF_KEY)||0; }catch(_){ return 0; } }
 function aiOffSet(sec){ try{ localStorage.setItem(AI_OFF_KEY, String(Date.now()+Math.min(+sec,86400)*1000)); }catch(_){} }
@@ -731,8 +729,7 @@ function gateLine(gate){ if(!gate) return ""; return (!gate.ok && aiNote(gate.er
 async function relevanceGate(query, repos){
   if(Date.now()<aiOffUntil()) return {fail:true,error:window.__aiOffWhy||"llm_daily_limit",resetsInSec:Math.ceil((aiOffUntil()-Date.now())/1000)};   // don't ask again until it resets
   if(window.__gateCtl) try{ window.__gateCtl.abort(); }catch(_){}   // a newer search supersedes the old check
-  var tok=await tokenWithin(5000), hdr=typeof proKeyHeader==="function"?proKeyHeader({"Content-Type":"application/json"}):{"Content-Type":"application/json"};
-  if(typeof authHeader==="function") hdr=await authHeader(hdr);   // RS94: a signed-in Pro user (auth.js); same origin only
+  var tok=await tokenWithin(5000), hdr={"Content-Type":"application/json"};
   if(tok===TS_LATE) return {fail:true,error:"bot_check_slow"};
   if(tok) hdr["CF-Turnstile-Token"]=tok;
   var ctl=window.AbortController?new AbortController():null, timer=ctl&&setTimeout(function(){ ctl.abort(); },8000);
@@ -1671,10 +1668,6 @@ function showHome(){
   if(window.__resetPicks) window.__resetPicks();
 }
 // remember the last results so a page refresh brings them back (cached locally, no new API call)
-// RS89: Leo, Pro window. Hidden (button and window) until the owner sets PRO_URL (a Stripe Payment Link) in pro-core.js.
-(function(){ if(typeof location==="undefined" || typeof proMount!=="function" || !proUrlOk(PRO_URL, location.hostname)) return;
-  document.querySelectorAll(".pro-el").forEach(function(el){ el.hidden=false; });
-})();
 var LAST="findrepo_last", CACHE_V="17";   // 17: Leo's starting point, parts and row list (RS103);   // 16: compact card + filter panel (RS67); 15: card A (RS63); 14: one filter row, no "All" chip (RS29d); 13: cards carry the trust row (RS53); 12: Wiki (DeepWiki) Explore button; 11: cards carry Explore links (RS51); 10: no inline onclick (RS49)  // bump when saved markup changes, so stale caches are dropped
 // RS43 A: the visitor's own last 10 searches for 1 hour, in their browser only. Pure functions (tested) + thin wrappers.
 var RECENT="replore_recent", RECENT_TTL_MS=3600000, RECENT_MAX=10;

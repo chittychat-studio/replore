@@ -26,8 +26,8 @@
           "isSecret": true
         },
         {
-          "name": "REPLORE_KEY",
-          "description": "Optional Replore Pro key: turns on meaning ranking (semantic). Sent only to Replore's own server.",
+          "name": "REPLORE_PLUGIN_KEY",
+          "description": "Optional key from the server's maintainer: turns on meaning ranking (semantic). Sent only to Replore's own server.",
           "isRequired": false,
           "isSecret": true
         }

@@ -132,8 +132,7 @@ redeploy; optional `LLM_BASE_URL` (any OpenAI-compatible endpoint; default Groq)
 in a small separate Worker (`router/`) decides, per check, which AI to use: the free pool first (Workers AI, then Groq
 free `GROQ_FREE_MODELS` on the one `LLM_API_KEY`, then Mistral free if `MISTRAL_API_KEY` is set), then Groq paid inside a
 hard, paced daily budget, then keyword results with a note. It learns each provider's limits, cools down a provider that
-rate-limits or errors, and hands out the free pool as daily credits (5 per anonymous IP, 20 per signed-in user once RS94
-sign-in exists, Pro uncapped). Without the binding the function runs the chain above, unchanged. To go live:
+rate-limits or errors, and hands out the free pool as daily credits (5 per IP address). Without the binding the function runs the chain above, unchanged. To go live:
 1. Deploy the router Worker: `cd router && npx wrangler deploy` (it needs no secrets; it is the Free plan's SQLite Durable
    Object, 100,000 requests and 100,000 rows written a day, which the design keeps under 40,000 each at 25,000 checks a
    day; `node tests/sim_router.mjs` shows the numbers).
@@ -145,9 +144,7 @@ sign-in exists, Pro uncapped). Without the binding the function runs the chain a
    copy your real limits from Mistral's Limits page). **Paid overflow** (off while the budget is 0, the default): secret
    `PAID_LLM_API_KEY` (a Groq key on a paid plan; set a spending limit in Groq's billing too, as a second net) and
    variable `ROUTER_DAILY_BUDGET_USD` (for example `4`: about 12,700 to 20,500 more checks a day on `openai/gpt-oss-20b`).
-   **Pro** (off while 0): `PRO_LLM_DAILY_BUDGET_USD` (for example `1`); the Pro model `PRO_LLM_MODEL` (default
-   `openai/gpt-oss-120b`) uses `PAID_LLM_API_KEY` unless `PRO_LLM_API_KEY` is set. **Credits:** `ROUTER_CREDITS_ANON`
-   (default 5) and `ROUTER_CREDITS_SIGNED_IN` (default 20).
+   **Credits:** `ROUTER_CREDITS_ANON` (default 5).
 4. Check it: `curl -H "X-Replore-Eval-Key: $REPLORE_EVAL_KEY" "https://replore.cardzo.co.in/api/relevance?router=status"`
    returns the owner-only snapshot (JSON plus an ASCII dashboard: per-provider state, use against limits, cooldowns,
    budget spent and paced, credit totals, keyword fallbacks, errors, the DO's own requests and rows today). Without the
@@ -164,19 +161,7 @@ Two optional **secrets** (16+ random characters each) let callers that can't run
 `EVAL_KEY` opens the paid AI check and the meaning route, for the live eval and `ops/rag_smoke.py` only — keep it in CI
 (repository secret `REPLORE_EVAL_KEY` for the `relevance-eval-live` workflow) or on your machine as `REPLORE_EVAL_KEY`, and
 never hand it out. `PLUGIN_KEY` opens only the cheap meaning route (`mode:"semantic"`), so it is the one you may give to
-plugin users, who set it as `REPLORE_PLUGIN_KEY`. **Replore Pro keys (SPEC RS87, RS90):** sold with a Stripe Payment
-Link; set three things in Pages, then redeploy: the **secret** `STRIPE_SECRET_KEY`, which must be a Stripe **restricted
-key** (Developers, API keys, Create restricted key) with **Read** on Checkout Sessions and Subscriptions and nothing else;
-the **secret** `PRO_SIGNING_SECRET`, 32 or more random characters (for example `python -c "import secrets;
-print(secrets.token_urlsafe(32))"`), which signs every key, so changing it invalidates every key already issued; and the
-plain variable `PRO_PRICE_IDS`, the monthly and yearly Pro price ids comma-separated (copy them from the Replore Pro
-product page in Stripe; `PRO_PRODUCT_ID`, the product id, works instead). The price list matters because the same Stripe
-account sells other things (templates): only a subscription carrying a Pro price gets or keeps a key. Without all three the
-Pro route answers `pro_off`. Set each Payment Link's success URL (After payment, "Don't show confirmation page",
-redirect) to exactly `https://replore.cardzo.co.in/pro?session_id={CHECKOUT_SESSION_ID}`, switch on **Stripe Tax** on
-the links (you are the seller of record), then paste the links into `PRO_URL` and `PRO_URL_YEAR` in
-`web/pro-core.js`. A buyer's key, `rp.<subscription id>.<signature>`, gets the same rights as `PLUGIN_KEY` while the
-subscription is active or trialing, checked with Stripe and cached 10 minutes, never stored. **Plugin `--semantic` without a key:** the server answers 403 and
+plugin users, who set it as `REPLORE_PLUGIN_KEY`. **Plugin `--semantic` without a key:** the server answers 403 and
 the plugin silently keeps its keyword + BM25 order (no error, no meaning scores, no indexed repos). Also add a rate-limiting rule
 (Security → WAF → Rate limiting rules) on the path `/api/relevance`, per IP. On the Free plan, the worst that
 abuse can do is use up the day's allowance, never bill you.
@@ -268,75 +253,15 @@ python3 scripts/trust.py expressjs/express psf/requests      # is it safe to bui
 Same filters, ranking and license labels in every path. Browser-only chats with no local tools can't run it — use
 the [web page](https://replore.cardzo.co.in) there.
 
-## Replore Pro
+## Free and open source
 
-Replore stays free: search, the comparison table, the licence check and "Safe to build on?" need no key. A **Replore
-Pro** key (SPEC RS87) unlocks, today:
+Everything Replore does is free, and all of its code is in this repo under the [MIT licence](LICENSE) (SPEC RS104). Use it,
+change it, or run your own copy: the web page is `web/`, the server functions are `functions/`, and the sections above say
+which settings each part needs. There is no paid plan and no sign-up.
 
-- **Meaning ranking** for the plugin, script and MCP server (`--semantic`, or `semantic: true` in `find_repos`): repos
-  are ranked by what they do as well as by your words, on Replore's server. It works once the owner switches the
-  meaning route on (see Hybrid search below).
-- **No per-address queue** on Replore's server: your requests skip its per-IP burst limit.
-
-**How to get one:** buy Pro on Stripe from the Pro button on the site (monthly or yearly). After paying, Stripe sends
-you back to [replore.cardzo.co.in/pro](https://replore.cardzo.co.in/pro), which shows your key (`rp.sub_...`), saves it
-in the browser you bought from (it asks first if that browser already has another key) and shows it again any time you
-open `/pro` there. Lost it? Open `/pro` in the browser where you saved
-it. Paste it into "I have a key" on the site in another browser, or set it as an environment variable, `REPLORE_KEY`
-(the older `REPLORE_PLUGIN_KEY` still works), before you start Claude Code or your agent; in an MCP config, add it as an
-`env` entry. It is sent only to Replore's own server (`replore.cardzo.co.in`), which checks its signature and asks
-Stripe whether the subscription is still active; it is never printed, stored or logged. To cancel, use the link to
-manage your subscription in Stripe's emails, or write to hello@cardzo.co.in; the key stops working within 10 minutes of
-the subscription ending. **On sale:** once the
-owner pastes the Stripe links; until then `/pro` says keys are not on sale yet.
-
-**Optional Google sign-in (SPEC RS94):** a Pro buyer can sign in with Google on `/pro` or in the Pro window and link
-their key once ("Link my Pro key to this account"); after that, signing in on any browser turns Pro on there, with no
-key to paste. It is optional and only for Pro: search and everything free work signed out, and the plugin and MCP
-server keep using `REPLORE_KEY`. It uses Firebase Authentication (the `firebase-app` and `firebase-auth` browser builds
-of the Firebase JS SDK 12.19.0, vendored in `web/vendor/firebase-12.19.0/`, Apache-2.0). It stays switched off, with no
-button and no Firebase file loaded, until the owner does these steps:
-
-1. Create a Firebase project in the [Firebase console](https://console.firebase.google.com/) (leave Google Analytics off for it). Add a
-   **Web app** to it and note its `apiKey` and `projectId` (the `authDomain` is not used: sign-in goes through Google
-   Identity Services, never a Firebase popup or redirect).
-2. **Authentication, Sign-in method:** enable **Google** only. Open the Google provider's **Web SDK configuration** and
-   copy the **Web client ID** (the same id is in Google Cloud console, APIs and Services, Credentials, OAuth 2.0 Client
-   IDs, "Web client (auto created by Google Service)"). In that Web client, set **Authorized JavaScript origins** to
-   `https://replore.cardzo.co.in` and `https://replore.pages.dev` only.
-3. **Authentication, Settings, Authorized domains:** keep only `replore.cardzo.co.in` and `replore.pages.dev` (remove
-   `localhost`).
-4. **Google Cloud console, APIs and Services, Credentials:** edit the browser API key Firebase made, set **Application
-   restrictions** to **Websites** with `https://replore.cardzo.co.in/*` and `https://replore.pages.dev/*`, and **API
-   restrictions** to the Identity Toolkit API and the Token Service API.
-5. **Google Cloud console, IAM, Service accounts:** create a service account with only the **Firebase Authentication
-   Admin** role and download one JSON key. In Cloudflare (Workers and Pages, the Replore project, Settings, Variables
-   and Secrets, Production) add it as the **secret** `FIREBASE_SERVICE_ACCOUNT` (paste the whole JSON). Never commit
-   it; delete the downloaded file.
-6. In the same place add the plain **variables** `FIREBASE_API_KEY` and `FIREBASE_PROJECT_ID` from step 1 and
-   `FIREBASE_GOOGLE_CLIENT_ID` (the Web client ID from step 2, `<digits>-<id>.apps.googleusercontent.com`). The Pro secrets above (`STRIPE_SECRET_KEY`, `PRO_SIGNING_SECRET`, `PRO_PRICE_IDS`) must be set too.
-7. Optional: in Stripe, turn on the **customer portal** (Settings, Billing, Customer portal) and paste its login link
-   (`https://billing.stripe.com/p/login/...`) into `PRO_PORTAL_URL` in `web/pro-core.js`, so "Delete my account" can
-   point to it; then run `python ops/stamp_assets.py`.
-8. Redeploy. `GET /api/auth/config` answers `{"on": true, ...}` once all of this is set, and the sign-in box appears.
-
-`web/_headers` already allows the sign-in sources, path-scoped as Google's Identity Services guidance says
-(`https://accounts.google.com/gsi/client`, `/gsi/` frames and calls, `/gsi/style`) plus `identitytoolkit.googleapis.com`
-and `securetoken.googleapis.com`; `apis.google.com` and `firebaseapp.com` are never allowed. Accounts are deleted with "Delete my account"; deleting
-does not cancel Stripe.
-
-Planned, not built yet: searches on your own GitHub token, PRD batches over 20 repos, saved shortlists and a
-licence-policy mode.
-
-### Pro playbooks (SPEC RS97)
-
-Step-by-step setup guides shown as cards on `/pro`, to Pro users only. Their text never goes in this repo:
-1. Cloudflare dashboard, Workers and Pages, KV: create a namespace `replore-playbooks`; copy its id.
-2. Bindings for this project live in `wrangler.toml` (the dashboard can't add them): the `[[kv_namespaces]]` block binds `PLAYBOOKS`
-   to the namespace (done 2026-10-25, id `61c90b3b133e4f8196aba7c995ae7412`).
-3. Keep each playbook as `playbooks/<id>.md` (git-ignored): a `# Title` line, then `## 1. Step title` sections.
-4. Run `python ops/playbooks.py <namespace id>` and then the `npx wrangler kv key put ...` commands it prints.
-   Edits go live as soon as the commands run; no redeploy.
+**Setup guides:** [replore.cardzo.co.in/guides](https://replore.cardzo.co.in/guides) has step-by-step guides for a custom
+domain, Stripe payments, email, Google sign-in and launch admin. Their text is `web/guides/<name>.md`: a `# Title` line, a
+short intro, then `## 1. Step title` sections. Corrections are welcome as pull requests.
 
 ## Hybrid search (RAG): built, switched off
 
@@ -391,7 +316,7 @@ python3 -m pytest
 node tests/test_web_logic.js        # web page logic (no network)
 node tests/test_relevance_fn.mjs    # relevance check function (fake AI)
 node tests/test_trust_fn.mjs        # trust check function (fake Scorecard/deps.dev)
-node tests/test_pro_fn.mjs          # Pro key claim function (fake Stripe)
+node tests/test_guides_web.js       # setup guide cards (no browser)
 node tests/test_router.mjs          # router scheduler, budgets, credits (fake clock)
 node tests/test_router_fn.mjs       # relevance check with the router bound (fake Durable Object and providers)
 node tests/sim_router.mjs           # one simulated day, 25,000 checks: limits, budget cap, free plan
@@ -412,9 +337,9 @@ publishes the section as the GitHub release notes. If anything disagrees it fail
 
 ## Privacy
 
-Optional Google sign-in for Pro users, no database, nothing you type is stored: the makers of Replore never keep your ideas or searches. Signing in is never needed for search; the complete list of what sign-in stores is the "What we store about you" table in `PRIVACY.md`, and payment details are held only by Stripe. The only other thing the
-server keeps is a daily count of AI checks per visitor under a salted one-way fingerprint of the IP or account id (never the address or id),
-wiped at 00:00 UTC (SPEC RS96). The web
+No sign-up, no payments, no database, nothing you type is stored: the makers of Replore never keep your ideas or searches.
+When the daily allowance is switched on, the server keeps a count of AI checks per visitor under a salted one-way
+fingerprint of the IP address (never the address), wiped at 00:00 UTC (SPEC RS96). The web
 page's host counts page views with Cloudflare Web Analytics (cookieless, script from `static.cloudflareinsights.com`;
 it never sees your searches).
 Search words go to GitHub to run the search; on the web page they also pass through a small relevance check to an AI

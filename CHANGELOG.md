@@ -7,12 +7,19 @@ How to cut a release: README, Development (SPEC RS81).
 
 ## [Unreleased]
 
+### Free and open source
+- Everything is free (RS104). Replore Pro, its Stripe key and claim functions, the `/pro` page, the optional Google sign-in and
+  the vendored Firebase SDK are removed; `/pro` redirects to `/guides`.
+- The five setup guides that were for Pro only are open to everyone at `/guides`, with their text in `web/guides/`. Numbered
+  steps now keep counting after a nested list (RS104).
+- The home page no longer states a daily search limit that was not switched on.
+- The plugin's meaning-ranking key is `REPLORE_PLUGIN_KEY`; `REPLORE_KEY` still works.
+
 ### Web page redesign
 - A new site told as one story: a calm light look, one stylesheet and one type family, Leo's scout poses, a new icon,
   and the answer straight under the search bar (RS103).
 - Leo packs one commercially usable starting point and says what it does not mention; the rest is grouped by the parts
   of the idea; the bar at the bottom sends the plan to Claude, ChatGPT or Gemini in one tap (RS103).
-- Pro shows the prices Stripe charges. The half-price first year is gone from the page because its code no longer works (RS89, RS103).
 - Removed: the particle backdrop, the trending carousel, the typing demo, card tilt, the Tour and Next steps windows, the
   Pro window, "Select all shown" and the media and fonts only they used.
 

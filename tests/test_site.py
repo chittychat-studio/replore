@@ -150,29 +150,17 @@ def test_handoff_prompts_carry_the_data_guard():
     assert "listed — don't" not in js
 
 
-def test_pro_page_is_static_csp_safe_and_linked():
-    """RS90: /pro is the Leo, Pro window as a page plus the claim state; no inline script, canonical /pro, in the sitemap
-    and the page footer, same copy as the window, 44px targets, and it calls only its own site (CSP unchanged)."""
-    html = (WEB / "pro.html").read_text(encoding="utf-8")
-    js = (WEB / "pro.js").read_text(encoding="utf-8")
-    core = (WEB / "pro-core.js").read_text(encoding="utf-8")
-    css = (WEB / "site.css").read_text(encoding="utf-8")
-    assert '<link rel="canonical" href="' + CANON + 'pro">' in html
-    assert CANON + "pro</loc>" in (WEB / "sitemap.xml").read_text(encoding="utf-8")
-    assert 'href="/pro">' in (WEB / "index.html").read_text(encoding="utf-8")
-    assert re.search(r'<script src="/pro-core\.js\?v=[0-9a-f]{10}" defer></script>\s*<script src="/pro\.js\?v=[0-9a-f]{10}" defer></script>', html)
-    for s in ("Get it live faster",   # RS103
-              "<b>No daily limit</b>", 'id="ppPlanY"', "Sold by Stripe. Cancel any time.", 'id="ppCardY"', ">Get Pro yearly<", 'id="ppKeyBox"',
-              'placeholder="Paste it here"', "Pro is on for this browser", ">Remove key</button>", "Pro is not on sale yet.",
-              "Stays in this browser. I check it with Stripe, who sold it to you, and never keep it.",
-              'id="ppClaim"', 'id="ppClaimKey" type="text" readonly', 'id="ppClaimCopy"', 'id="ppRetry"', 'id="ppOffer"', 'id="ppCardM"',
-              '>Use this key in this browser</button>', '>Keep my current key</button>'):
-        assert s in html, s
-    # the only network call is to its own claim function; text only through textContent / value
-    assert re.findall(r'fetch\("([^"]+)"', js) == ["/api/pro/claim"] and "innerHTML" not in js + core
-    assert "https://" not in js and "history.replaceState" in js
-    assert "—" not in js + core and not BANNED.search(js + core)
-    for sel in (".pro-have{", ".pro-in input{", ".pro-save{", ".pro-copy{", ".pp-ask .link-btn{"):
-        rule = css[css.index(sel):css.index("}", css.index(sel))]
-        assert "min-height:44px" in rule, sel
-    assert "@media (max-width:860px)" in css and ".sr-only{" in css
+def test_guides_page_lists_every_guide_and_is_csp_safe():
+    """RS104: /guides lists every web/guides/*.md with its real title and step count, works without JavaScript (each link is the
+    file), renders text only, and /pro redirects to it."""
+    html = (WEB / "guides.html").read_text(encoding="utf-8")
+    js = (WEB / "guides.js").read_text(encoding="utf-8")
+    assert '<link rel="canonical" href="' + CANON + 'guides">' in html and CANON + "guides</loc>" in (WEB / "sitemap.xml").read_text(encoding="utf-8")
+    listed = dict((a, (t, int(n))) for a, t, n in re.findall(r'href="/guides/([a-z0-9-]+)\.md"><span class="pb-pick-t">(.*?)</span><span class="pb-pick-n">(\d+) steps', html))
+    files = {p.stem: p.read_text(encoding="utf-8") for p in (WEB / "guides").glob("*.md")}
+    assert set(listed) == set(files) and files
+    for k, text in files.items():
+        assert listed[k] == (text.splitlines()[0][2:].replace('"', "&quot;"), len(re.findall(r"(?m)^## ", text))), k
+        assert "\u2014" not in text and not re.search(r"\bReplore Pro\b|playbook", text), k
+    assert "innerHTML" not in re.sub(r"//.*", "", js) and "http" not in re.sub(r"//.*|https\??:.*", "", js)
+    assert (WEB / "_redirects").read_text(encoding="utf-8").split() == ["/pro", "/guides", "301"]

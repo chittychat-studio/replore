@@ -400,7 +400,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   server over stdio (newline-delimited JSON-RPC 2.0), so any MCP-capable agent — Claude Code, Codex CLI, Cursor,
   Gemini CLI, VS Code/Copilot, Windsurf, Cline — can call it whatever model it runs. Two tools: `find_repos`
   (1–4 queries; optional prefer_starters, license open|any, min_stars, max_age_months, all, group, trust, and the opt-in
-  semantic + description of RS87) returns the
+  semantic + description of RS42) returns the
   RS10/RS23 Markdown from `scout.py`, and `check_repos` (1–5 repos) is the RS56 trust check. Standard library only
   (RS11); no model call, no key (RS1); the only network calls are the GitHub API via `scout.fetch`, plus GitHub,
   Scorecard and deps.dev when a trust check is asked for (RS56). Failures return `isError: true` with the plain message and
@@ -420,7 +420,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
 - **RS33** Privacy notice. `PRIVACY.md` (linked from README and the web page) and a one-line web notice under the
   search bar describe data handling exactly as built — no broader promise. Facts it must state: the maintainers run
   no account and keep no searches, and the only server-side store is the RS95/RS96 router's Durable Object (provider
-  counters, the dollar ledger and, per UTC day, a salted one-way hash of each IP or signed-in uid with a credit count, wiped at
+  counters, the dollar ledger and, per UTC day, a salted one-way hash of each IP with a credit count, wiped at
   00:00 UTC; never the IP, the search words or the repos); the host's **Cloudflare Web Analytics** is on (owner's Pages dashboard
   setting, found by peer review 2026-10-18 while the copy still said "no visitor analytics"): a cookieless page-view
   counter whose script Cloudflare injects from `static.cloudflareinsights.com`, recording page address, referrer,
@@ -432,8 +432,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   locally and only short feature phrases are sent to GitHub; "Open in Claude" sends the prompt to the user's own
   claude.ai account; the plugin's RS25 hook is off by default and, only if the user turns it on, writes a flagged
   prompt's first 200 characters to a log on their own machine and never transmits it; the user's AI agent provider handles
-  their conversation under its own terms. When RS94 (optional Google sign-in for Pro) ships, its stored-data list
-  replaces the "no account" fact here. The notice says it is not legal advice and gives a dated version. Any change
+  their conversation under its own terms. The notice says it is not legal advice and gives a dated version. Any change
   that adds a data flow must update the notice in the same commit.
 
 - **RS34** Web relevance gate (LLM, server-side). After the fit ranking (RS5), the web page sends the user's
@@ -654,8 +653,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   bar is 32px tall; buttons and links share one display style; icons are single-colour (★, a line cup icon for Tip,
   ☾/☼ for the theme), never colour emoji next to plain glyphs.
 
-- **RS44** GitHub credit; the tip jar is retired (owner 2026-10-25: "remove tip option altogether as we have a paid
-  tier going forward"). Replore is paid through Replore Pro (RS87 to RS90) and the templates, so the "Tip" button, the
+- **RS44** GitHub credit; the tip jar is retired (owner 2026-10-25; Replore takes no money, RS104). The "Tip" button, the
   plan-window tip line and its QR code (`web/tip-qr.png`), `TIP_URL` and its checks are removed, and the privacy page,
   README and footer no longer mention tips. (Was, 2026-10-14: an optional Stripe Payment Link tip jar beside Star.)
   **GitHub credit:** the footer, README and privacy page say "Repository data from the GitHub API. Replore is not
@@ -1192,135 +1190,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   optional `GITHUB_TOKEN` and `REPLORE_KEY`; the README carries the `mcp-name:` ownership line as an HTML comment. The
   package and registry versions equal `plugin.json` (RS50) and the identifiers match (tested). Publishing is the
   owner's step; nothing in CI uploads.
-- **RS87** Replore Pro key (owner plan 2026-10-23; builds on RS34g, RS34h, RS42; amended 2026-10-23: Stripe replaces
-  the earlier merchant of record, whose payouts need an Indian bank account Cardzo does not have). The owner
-  sells Pro with a **Stripe Payment Link** and is the seller of record. There is no key store: a **Pro key** is a signed
-  subscription token, `rp.<subscription id>.<sig>`, where `<subscription id>` is the Stripe subscription id (`sub_` then
-  `[A-Za-z0-9_]`, 8-80 characters after the prefix) and `<sig>` is the first 16 hex characters of
-  HMAC-SHA256(`PRO_SIGNING_SECRET`, subscription id), computed with WebCrypto. The shape
-  `^rp\.sub_[A-Za-z0-9_]{8,80}\.[0-9a-f]{16}$` is checked on the client and on the server. Two server secrets turn the
-  route on: `PRO_SIGNING_SECRET` (a Pages secret, 32+ random characters) and `STRIPE_SECRET_KEY` (a Stripe
-  **restricted** key with read-only access to Checkout Sessions and Subscriptions, nothing else), plus the plain
-  variable `PRO_PRICE_IDS` (the comma-separated Stripe price ids of the monthly and yearly Pro prices) or, as an
-  alternative, `PRO_PRODUCT_ID` (matched on each item's `price.product`). The same Stripe account sells other things
-  (the tip link today, template plans later), so a subscription counts as Pro only while at least one of its items
-  carries a Pro price (security review 2026-10-23): a buyer of another product cannot claim a key, and a switch to
-  another product revokes one. Without either secret or without a price or product match configured, the Pro route is
-  off: a semantic request carrying a Pro-shaped key that is not `PLUGIN_KEY` gets 403 `pro_off`. Neither secret ever
-  leaves the server or appears in a log or a response. Keys are issued by RS90.
-  **Server** (`functions/api/relevance.js`): the key arrives in the header the plugin already sends,
-  `X-Replore-Plugin-Key` (one header for both, no new name). The web never saves a claimed key over another one on its
-  own (RS90 checkout marker). It is checked first, in constant time, against `PLUGIN_KEY`
-  (and `X-Replore-Eval-Key` against `EVAL_KEY`) exactly as before (RS34g, unchanged). Only if that fails and the value
-  has the Pro shape, the function recomputes the signature and compares it in constant time; a bad signature is refused
-  with no Stripe call (so the endpoint cannot be used to probe Stripe). A good signature leads to
-  `GET https://api.stripe.com/v1/subscriptions/{id}` with the restricted key, a 3 s deadline and `redirect: "manual"` (any 3xx is a failure).
-  Granted means HTTP 200 with `status` `active` or `trialing` and a Pro price among `items.data[].price` (above); 200
-  with any other status or no Pro item (`canceled`, `past_due`,
-  `unpaid`, `incomplete` and so on) or 404 is a denial. A network error, timeout, redirect, other status or unreadable
-  body is an error. **Fail closed:** only a granted verdict opens anything. The verdict (granted or denied, never an
-  error) is cached in the isolate's memory for 10 minutes keyed by the SHA-256 hex of the key (at most 5,000 entries);
-  the key itself is never stored, logged or returned. Fresh Stripe lookups are rate-limited per IP (best effort, in
-  memory, 5 per minute), so random keys cannot turn the function into a Stripe flooder. Each fresh lookup logs one
-  RS34d record with a code only: `pro_granted`, `pro_denied` or `pro_error`. **What a granted key unlocks today** is
-  exactly what `PLUGIN_KEY` unlocks: the meaning route (`mode: "semantic"`, RS42; still answers 404 `semantic_off`
-  until the owner switches `RAG_PLUGIN` and a RAG part on) and skipping the per-IP limiter (RS34g). It never opens the
-  paid AI judge without Turnstile. A canceled subscription stops working within the 10-minute cache. **Clients:**
-  `scripts/hybrid.py` (the plugin's `--semantic`, `scout.py`) and `scripts/mcp_server.py` read `REPLORE_KEY` first,
-  then the older `REPLORE_PLUGIN_KEY`, and send it only to Replore's hosts (RS34h: https, `replore.cardzo.co.in`,
-  `replore.pages.dev` or one label under it, no port) with redirects refused; never printed. The MCP tool `find_repos`
-  gains an opt-in `semantic` flag with a `description` (sent to Replore's server only when set, like `--semantic`). The
-  web page sends `localStorage["replore.key"]`, when it has the Pro shape, in the same header on its `/api/relevance`
-  calls; on the web this only lifts the per-IP limit, since the page never uses `mode: "semantic"`. `web/_headers`
-  (CSP) is unchanged: Stripe is called server-side only, and the buy link is a plain navigation. **Planned, not built**
-  (so nobody reads them as shipped): searches on the user's own GitHub token, PRD batch over 20 repos, saved
-  shortlists, a licence-policy mode. Prices live only in `docs/MONETIZATION.md`, never in this SPEC or on the site until
-  the owner publishes them.
-- **RS88** Monetisation plan (owner plan 2026-10-23). `docs/MONETIZATION.md` keeps the owner's plan in the owner's order
-  (distribution first; Replore Pro hosted key sold through a Stripe Payment Link with the owner as seller of record, so
-  EU and UK VAT on digital services is the owner's to register for and file, with Stripe Tax calculating it; sponsored
-  starter slots per intent category, labelled and never in the ranking, RS9 and RX3; affiliate "how to start" links
-  disclosed in `PRIVACY.md`; a Team tier; an API only on request and on the customer's own GitHub token; Workers AI
-  unit economics), each step with a status (done, built, owner step, not started), the owner's checklist of accounts
-  and dashboard variables, and every figure it could not confirm marked "not verified". Planned prices live in that file
-  only: `SPEC.md` and `README.md` never state them (tested); the site shows a price only where the owner placed it in a
-  picked design. Sponsored slots, affiliate links, Team and the API each need their own rule (and PRIVACY change)
-  before any code.
-- **RS89** Leo, Pro window (owner pick 2026-10-23, from mock-ups; lifts RS87's "no visible UI" for exactly this window).
-  A "Pro" button after "Plugin" in the top nav (`nav-btn`, title "Rank by meaning too, with a Pro key") opens a window
-  built like the other modals (`.modal > .sheet`, 16px radius, site fonts, max-width 580px). Copy is final: heading
-  "Leo, Pro" ("Pro" in the hero title's Instrument Serif treatment) with a line-icon close button (aria-label Close);
-  Leo (`scout-hero.webp`, 150px, alt "Leo, the Replore scout") beside "Want me to read for meaning too? Today I match
-  your words. With Pro I also match what a repo does, so the ones that say it differently still turn up." (19px, 600)
-  and three search-stage pills: "Meaning ranking", "No queue on the AI check", "Web and every agent"; a dark primary link
-  "Get a key, " + `PRO_PRICE` to `PRO_URL` in a new tab, with `PRO_PRICE_WAS`, when set, struck through before the
-  price (`<s>` with a screen-reader-only "was"); an outlined "Yearly, " + `PRO_PRICE_YEAR` to `PRO_URL_YEAR` in a new
-  tab, shown only when that link is set; an outlined "I have a key" that focuses the key field. Above the buttons,
-  `PRO_OFFER`, when set, is one highlighted line (accent tint background, no emoji, no em dash). Under a top border,
-  "Your key" (JetBrains Mono input, placeholder "Paste it here", autocomplete and spellcheck off) with an accent "Save",
-  and the 12.5px note "Stays in this browser. I check it with Stripe, who sold it to you, and never keep it." Save trims
-  the value and stores it in `localStorage["replore.key"]` (the key RS87's plumbing sends) only if it has the RS87 Pro
-  shape (otherwise the field is marked invalid and nothing is overwritten); the form then shows "Pro is on for this
-  browser" with a "Remove key" button that deletes it, the saved key in a read-only mono field with a Copy button, the
-  plugin line `REPLORE_KEY=<key>` in a second read-only field with its own Copy button, and one sentence on where to set
-  it (Claude Code: in the shell before `claude`; an MCP config: an `env` entry), so moving the key to another browser
-  or to the plugin is copy and paste; opening the window with a stored key shows that state. The key is never put in a
-  URL, a log or the feedback form; clicking a buy link sets the RS90 one-time checkout marker. **Switches** live in `web/pro-core.js`, loaded before `app.js` on the page and by the
-  RS90 page, so both read one copy: `PRO_URL` (monthly) and `PRO_URL_YEAR` (yearly) are empty, so the button and the
-  window stay hidden (`hidden`), like the tip link (RS44); the owner pastes the two Stripe Payment Links to go live.
-  `proUrlOk` accepts `https://buy.stripe.com/` with one path segment of `[A-Za-z0-9_-]` and at most the query
-  `?prefilled_promo_code=` + `[A-Z0-9_-]{1,30}` (any other parameter, a fragment or another host is refused), and a
-  `test_` link is refused on the live hosts. `PRO_PRICE`, `PRO_PRICE_WAS`, `PRO_PRICE_YEAR`, `PRO_PRICE_YEAR_WAS` and
-  `PRO_OFFER` hold the owner's offer copy (values in `docs/MONETIZATION.md` and `pro-core.js`, never here, RS88) and
-  show only inside this window and on the RS90 page; empty means hidden. Both buttons have the same shape (label, an
-  optional struck-through "was" price, the price), so an offer can sit on the monthly or the yearly button; the
-  promotion code goes on whichever link the offer belongs to (2026-10-24: the yearly one). The pure helpers `proButtons` and `proReveal` decide what shows and
-  are tested without a DOM. Tap targets are 44px; one column on phones (560px and under). No em dash (RS66), no emoji or
-  glyph icon (RS55); CSP unchanged (Stripe is only a link and a server-side call). The in-page privacy window and
-  `PRIVACY.md` disclose the key.
-- **RS90** Getting a Pro key: the claim function and the `/pro` page (2026-10-23, with the RS87 Stripe switch).
-  **Claim** (`functions/api/pro/claim.js`, `POST /api/pro/claim`, body `{"session_id": "cs_..."}`; Pages routes by file
-  path, so the file sits in `api/pro/`): same-origin check (403 `bad_origin`); a best-effort per-IP limit of 5 per
-  minute in memory (429 `rate_limited` with `Retry-After`); JSON only, at most 1 KB; the session id must match
-  `^cs_(live|test)_[A-Za-z0-9]{10,200}$` or the answer is 400 `bad_session` before any network call. Off (503
-  `pro_off`) unless both RS87 secrets and the Pro price list (or product) are set. The function asks Stripe
-  `GET https://api.stripe.com/v1/checkout/sessions/{id}?expand[]=subscription` with the restricted key, a 5 s deadline
-  and `redirect: "manual"` (any 3xx is a failure), and issues a key only when `payment_status` is `paid` and the expanded subscription's
-  `status` is `active` or `trialing`; otherwise 403 `not_paid`; a paid, active subscription with no Pro price among its
-  items (another product) gets 403 `not_pro`; Stripe 404 gives 404 `unknown_session`, and anything
-  else (network, timeout, redirect, other status, unreadable body, subscription not expanded) gives 503
-  `stripe_error`: codes only, fail closed. The answer is `{"key": "rp....", "renews": "YYYY-MM-DD"}` (the
-  subscription's `current_period_end`, or its first item's on newer Stripe API versions; `null` when neither is
-  there) with `Cache-Control: no-store`. The key is deterministic, so claiming the same session again returns the same
-  key and nothing is stored. One log line per claim with a code only (`claim_issued` or the error code), never the
-  session id, the key or a secret. A `stripe_error` line also carries `upstream`, Stripe's HTTP status as a number
-  (0 = no answer), so the owner can tell a wrong key (401) from a missing permission (403) or a timeout (2026-10-24). **Page** (`web/pro.html` + `web/pro.js`, styles in `web/page.css`, served at `/pro`:
-  link, canonical and sitemap entry use `/pro`, RS80): the RS89 window as a page, same copy, image, pills, buttons and
-  key form (ids prefixed `pp`). With `session_id` in the address, it shows a claim state: it POSTs the id to
-  `/api/pro/claim`, removes `session_id` from the address bar (`history.replaceState`), and on success shows the key in
-  a read-only JetBrains Mono field with a Copy button, saves it to `localStorage["replore.key"]` only as below, says "Pro
-  is on in this browser" and the renewal date, and tells the buyer to keep the key for the plugin and MCP server (`REPLORE_KEY`). On
-  failure it shows the plain-English reason for the code and a "Try again" link. **No key swap by link (security review
-  2026-10-23):** a crafted `/pro?session_id=` link to someone else's paid session must not replace a visitor's key. The
-  buy links (window and page) put a random one-time marker in `sessionStorage["replore.checkout"]` when clicked (it
-  survives Stripe's top-level redirect back); `/pro` reads and deletes it, and `claimDecision(hasMarker, storedKey,
-  claimedKey)` saves the claimed key by itself only with the marker and no different key already saved. Otherwise the
-  key is shown read-only with Copy, a "Use this key in this browser" button that saves it on click, and, when another
-  key is saved, a "Keep my current key" button that closes the claim state. It never saves over a different key on its
-  own. The strings come from pure functions in
-  `pro.js` (tested without a DOM). While `PRO_URL` is empty the page is still reachable but shows "Keys are not on sale
-  yet." and no buy button. The owner sets the Payment Link's success URL to
-  `https://replore.cardzo.co.in/pro?session_id={CHECKOUT_SESSION_ID}`. Linked from the page footer and listed in the
-  sitemap; no inline script (RS49), no emoji (RS55), no em dash (RS66), 44px targets, CSP unchanged (the page calls only
-  its own site); the script is hash-stamped by `ops/stamp_assets.py` (RS52).
-  **Stripe key hygiene (found live 2026-10-25).** Every Stripe call (claim, Pro key check, RS94 link and refresh) uses
-  `STRIPE_SECRET_KEY` trimmed of spaces and line breaks; a stray line break made the Authorization header invalid and
-  every claim failed before reaching Stripe (logged upstream 0, 0 ms). A value that is still not an `rk_`/`sk_`
-  `live`/`test` key fails closed with no call and logs `upstream: -1` (key format).
-  **No `redirect: "error"` (found live 2026-10-25).** The Workers runtime rejects that option before sending ("must
-  be one of follow or manual"), so every claim failed in 0 ms whatever the key. Every outbound call in `functions/`
-  (Stripe, Google keys and Identity Toolkit, RS94) uses `redirect: "manual"`, and every caller accepts only a 200, so a
-  redirect still fails closed.
+- **RS87 to RS90** Retired by RS104 (Replore Pro keys, the monetisation plan, the Pro window, the claim function and `/pro`).
 - **RS91** (amended by RS101 on 2026-10-25: Lenis and Motion are now vendored for smooth scrolling and spring reveals) No animation library on the web page (owner 2026-10-24, from the frontend-stack review). GSAP 3.12.5 is
   removed: it ships under GreenSock's own "Standard" licence, not MIT, inside this MIT repo (RS12), with no NOTICE,
   and the owner's stack bans it. Every effect it ran is ported, with the same timings and easings, to the browser's Web
@@ -1376,103 +1246,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   `rel="noopener noreferrer"`. Google's JavaScript button (`news.google.com/swg/js/v1/publisher.js`) is not used: it
   would load a third-party script on every visit and widen the CSP (RS49), so nothing is sent to Google until a reader
   clicks. It only helps readers who pick Replore, mainly in Top Stories; it is not a ranking fix.
-- **RS94** Optional Google sign-in with Firebase Authentication (owner 2026-10-24; status: implemented, see Build below).
-  **Scope.** One sign-in method: Google, through Firebase Authentication (modular web SDK, vendored on the site at a
-  pinned version with its licence, no CDN). Sign-in is optional: search, results, Details, plans, the plugin and the
-  MCP server work signed out exactly as before, and nothing free is ever moved behind sign-in. Login is for Pro users
-  (owner 2026-10-24: "login is for pro users for easy access to pro features"): a Pro subscriber signs in with Google
-  on any device and gets their Pro features on the web at once (RS87, RS90), without finding, pasting or storing a
-  key. The sign-in button sits on /pro and next to the Pro features, not as a site-wide account wall. Signing in
-  without Pro shows the /pro offer and stores only the login identity below. The plugin and MCP server keep using the
-  Pro key; they never sign in.
-  **What we store about a user, the complete list** (anything not on this list must not be stored; adding a field
-  needs this rule amended first):
-  1. *Login identity*, held by Firebase Authentication in the owner's Firebase project (Google's servers, under
-     Google's terms): the Firebase user id, the Google account's email address, display name and profile photo URL,
-     the sign-in provider (google.com), and the account's created and last-sign-in times. Kept until the user deletes
-     their account (below).
-  2. *Pro link*, stored as Firebase custom claims on that same user, set only by our server function: whether Pro is
-     active, the Stripe subscription id, and when the status was last checked. Nothing else about the payment.
-  3. *Session*, in the user's own browser: the Firebase SDK keeps the sign-in token in IndexedDB until sign-out.
-  4. *Daily AI check count* (RS96, added when the router and sign-in were merged): the router counts a signed-in user's
-     AI checks under a salted one-way hash of the uid (never the uid itself), a number only, wiped at 00:00 UTC.
-  **Payment information is never stored by Replore.** Card number, expiry, CVC, billing name and address, bank and
-  UPI details stay with Stripe (the seller-of-record flow in RS87); Replore's code never receives them, never logs
-  them and never asks Stripe for them. The Pro link above is the only payment-related data, and it exists only so a
-  signed-in user's Pro status follows their login.
-  **Never stored**, signed in or not: searches, results, uploaded plans, feedback text, trust checks, or any browsing
-  inside Replore. There is still no database: no Firestore, Realtime Database or Cloud Storage; adding one needs a new
-  rule. Firebase Analytics, Performance Monitoring and Remote Config are not loaded.
-  **Linking Pro.** After a paid checkout (RS90), a signed-in user can link the subscription; the server checks it with
-  Stripe exactly as RS87 does (Pro price or product match) and only then sets the claims. The claims are rechecked
-  against Stripe at most once a day per user and on each new sign-in, so a cancelled subscription stops showing Pro.
-  One subscription links to one account.
-  **Delete.** The account menu has "Delete my account": it deletes the Firebase user and its claims at once and signs
-  out. It does not cancel a Stripe subscription; the page says so and links Stripe's customer portal.
-  **Secrets.** The Firebase web config (apiKey, projectId) and the Google OAuth Web client id are public identifiers, not secrets; the API
-  key is restricted by HTTP referrer to replore.cardzo.co.in and replore.pages.dev. The service-account credential the
-  server needs to set claims is a Cloudflare Pages secret, never committed, printed or logged (as RS8). Authorized
-  domains in Firebase: only those two hosts.
-  **CSP and privacy (RS33, RS49).** Only the Google sign-in sources sign-in needs are added to the CSP, path-scoped
-  where Google allows it (amended 2026-10-24 after a security review: `apis.google.com` has JSONP endpoints that defeat a
-  CSP, and a `*.firebaseapp.com` wildcard matches every Firebase project, so neither is ever allowed; see Build). In the same change that ships sign-in, `PRIVACY.md`, the web notice and README replace every
-  "no account" claim with "optional Google sign-in", and `PRIVACY.md` gains a "What we store about you" table listing
-  each item above with where it lives, why, how long, and how to delete it, plus the sentence that payment details
-  are held only by Stripe. Tests check that every stored field the code sets is named in that table, that no "no
-  account" claim survives, and that no Firestore, Storage or Analytics module is imported.
-  **Owner steps:** create the Firebase project, enable the Google provider, set the authorized domains and the
-  referrer restriction, and add the service-account secret in Cloudflare. Until those are done the sign-in button does
-  not render.
-  **Build (amended 2026-10-24, status: implemented and unit-tested, not verified live).** *SDK:* Firebase JS SDK
-  12.19.0, only its `firebase-app.js` and `firebase-auth.js` browser builds, vendored at
-  `web/vendor/firebase-12.19.0/` with its licence (the build's one CDN import rewritten to `./firebase-app.js`); no
-  other Firebase module is shipped or imported. *Dormant switch:* `GET /api/auth/config` (`functions/api/auth/config.js`,
-  the same pattern as the Turnstile site key in RS34c) answers `{"on": true, apiKey, projectId, clientId}` only when
-  the plain variables `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID` and `FIREBASE_GOOGLE_CLIENT_ID`, the secret `FIREBASE_SERVICE_ACCOUNT` (the service-account JSON) and the RS87 Pro switches are
-  all set; otherwise `{"on": false}`, and the page renders no sign-in UI and loads no Firebase file. *Page:*
-  `web/auth.js` (a classic script on `/` and `/pro`, no inline code) asks for the config only on `/pro`, when the Pro
-  window opens, or when this browser signed in before; it then loads the vendored SDK with `initializeAuth` and
-  IndexedDB persistence (no popup or redirect resolver, so the SDK never loads `apis.google.com` or frames a
-  `firebaseapp.com` page). *Sign-in (amended 2026-10-24, security review):* never `signInWithPopup` or
-  `signInWithRedirect`. Only when the visitor presses "Sign in with Google" does the page load **Google Identity
-  Services** (`https://accounts.google.com/gsi/client`), which shows Google's own button and prompt; its callback's
-  Google ID token goes to Firebase as `signInWithCredential(auth, GoogleAuthProvider.credential(idToken))`. Delete's
-  recent-sign-in step is `reauthenticateWithCredential` with a fresh GIS token. GIS needs the OAuth Web client id, the
-  plain variable `FIREBASE_GOOGLE_CLIENT_ID` (`<digits>-<id>.apps.googleusercontent.com`, the Web client Firebase
-  creates in Google Cloud); without it sign-in stays dormant. No auth domain is used, so `FIREBASE_AUTH_DOMAIN` is not
-  needed.
-  It also keeps one hint in localStorage, `replore.auth` = `1`, set on sign-in and removed on sign-out or delete, so
-  later visits know to load the SDK (item 3 above; it holds nothing about the user). On the web a signed-in Pro user's
-  relevance checks carry `Authorization: Bearer <Firebase ID token>`, which `/api/relevance` treats like a granted Pro
-  key for skipping the per-IP limit (RS87), nothing more. *Server* (Pages Functions, WebCrypto only, no firebase-admin):
-  `functions/api/auth/session.js` verifies ID tokens: RS256 only, signature against Google's securetoken public keys
-  (`https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`, cached for the reply's
-  `Cache-Control` max-age, 60 s to 24 h, refetched at most once a minute for an unknown key id), `iss` =
-  `https://securetoken.google.com/<project>`, `aud` = the project, `exp` in the future, `iat` and `auth_time` not in
-  the future (60 s skew), `sub` 1 to 128 characters, provider `google.com`. Its `signedInUser(request, env)` returns
-  `{uid, pro}` or `null` and never throws; `pro` is true only when the token's claims say `pro: true` with a
-  `sub_id` and a `checked_at` under 26 hours old. Claims are written only through the Identity Toolkit REST API
-  (`identitytoolkit.googleapis.com`, `accounts:update`), with an OAuth access token from a service-account JWT
-  (RS256, scope `identitytoolkit`) exchanged at `oauth2.googleapis.com`, cached in memory until shortly before it
-  expires; the service-account JSON and the access token are never logged or returned. `POST /api/auth/link` (body
-  `{"key": "rp...."}`, the RS90 key): the key's signature first (no Stripe call when it is wrong), then the RS87
-  subscription check (`validateProKey`); only on "granted" does it scan the project's users (`accounts:batchGet`,
-  fail closed above 50 pages) and refuse with 409 `already_linked` when another account holds the same `sub_id`, then
-  set `{pro: true, sub_id, checked_at}` (seconds). `POST /api/auth/refresh` rechecks with Stripe only when
-  `checked_at` is over 24 hours old or the token's `auth_time` is newer (a new sign-in); granted keeps Pro, denied sets
-  `pro: false` and keeps the link; a Stripe error changes nothing and answers 503 (fail closed). `POST /api/auth/delete`
-  needs a sign-in in the last 5 minutes (else 401 `reauth`, and the page asks Google again), then `accounts:delete`.
-  All four routes: same-origin only, JSON only, at most 1 KB, a best-effort per-IP limit in memory, `Cache-Control:
-  no-store`, codes only in replies and logs (never the token, uid, email, key or a secret). *CSP* (amended 2026-10-24,
-  security review; as Google's GIS CSP guidance says): `script-src` adds `https://accounts.google.com/gsi/client`,
-  `frame-src` and `connect-src` add `https://accounts.google.com/gsi/`, `style-src` adds
-  `https://accounts.google.com/gsi/style`, `default-src` adds `https://accounts.google.com/gsi/` (Google's recommended
-  fallback), and `connect-src` also adds `https://identitytoolkit.googleapis.com` and
-  `https://securetoken.googleapis.com` (the SDK's sign-in and token calls). `apis.google.com`, any `firebaseapp.com`
-  host and `www.googleapis.com` are never in the CSP (the token-key fetch is server-side). No
-  Cross-Origin-Opener-Policy is set (GIS needs none with FedCM, and none is the browser default). GIS may read or set
-  Google's own cookies on `accounts.google.com`; `PRIVACY.md` says so. *Delete* links Stripe's customer portal through `PRO_PORTAL_URL` in `web/pro-core.js` (a
-  `https://billing.stripe.com/p/login/...` link, owner-set; while empty the page says to write to hello@cardzo.co.in).
+- **RS94** Retired by RS104 (optional Google sign-in for Pro; it was never switched on).
 - **RS95** Quota-aware LLM router, "Kubernetes for LLMs" (owner decision 2026-10-24, from the report "LLM router open
   source options"; builds on RS34, RS34a-RS34h, RS41, RS43, RS87). The relevance check (RS34) keeps its prompt, parse
   rules, 4.5 s budget, bot check, cache and error shapes; what changes is how the provider for each check is picked.
@@ -1494,10 +1268,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   setting the key. Then the paid overflow: Groq paid `openai/gpt-oss-20b` (`PAID_LLM_API_KEY`, optional `PAID_LLM_MODEL`,
   `PAID_LLM_BASE_URL`), admitted only inside the daily budget `ROUTER_DAILY_BUDGET_USD` (default **0 = paid overflow
   off**). Then keyword results with a note (RS96, RS7 fail open). One key per provider account, no key rotation or
-  pooling, no Gemini, OpenRouter or other providers. **Pro** (an RS87 key that `proKeyOk` grants, or an RS94 signed-in
-  user marked Pro) starts on the Pro model, `PRO_LLM_MODEL` (default Groq `openai/gpt-oss-120b`, key `PRO_LLM_API_KEY`,
-  else the paid key, base `PRO_LLM_BASE_URL`), with its own budget `PRO_LLM_DAILY_BUDGET_USD` (default 0 = off), then the
-  free pool, then the paid overflow. Prices (USD per million tokens, input / output): gpt-oss-20b 0.075 / 0.30,
+  pooling, no Gemini, OpenRouter or other providers. Prices (USD per million tokens, input / output): gpt-oss-20b 0.075 / 0.30,
   gpt-oss-120b 0.15 / 0.60; reasoning tokens count as output (a separately reported reasoning count is added, so spend
   can be overstated, never understated); a paid model with no known price (or `*_PRICE_IN` / `*_PRICE_OUT`) is never
   called. Within a tier the order of groups is fixed (Workers AI, Groq, Mistral); inside a group the provider with the
@@ -1536,7 +1307,7 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   **Fail-safe.** Each DO call has a 250 ms deadline; 3 failures in a row skip the DO for 30 s plus jitter. When the DO
   is unreachable no paid call is made; the check runs the RS34a free chain in the isolate, credits are not enforced,
   and the RS34g per-IP burst limit stays. Missed reports are kept in memory (at most 50) and replayed.
-  **Cache (RS43).** Only answers from Workers AI or the Pro model are cached (a per-provider `cacheable` setting
+  **Cache (RS43).** Only answers from Workers AI are cached (a per-provider `cacheable` setting
   replaces the old "first provider" flag; without the router the old rule holds). **Diagnostics (RS34d, RS34e)** stay
   codes, models and timings only. Keys never leave the server, never reach the DO in clear and never appear in a log,
   a diagnostic or a response (RS8).
@@ -1548,27 +1319,22 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
 - **RS96** Daily AI search credits (owner decision 2026-10-24: "free limits given as credits for search"; builds on
   RS95, RS34, RS33). The free pool is shared out as daily credits, one credit per AI check that actually runs. An
   anonymous visitor gets `ROUTER_CREDITS_ANON` (default **5**) per IP address per day (an IPv4 address in full, an IPv6
-  address by its /64 prefix, since one household or phone holds a whole /64); a signed-in user gets
-  `ROUTER_CREDITS_SIGNED_IN` (default **20**) per account, keyed by the RS94 uid, never the IP; Pro users and callers
-  holding `EVAL_KEY` have no credit cap (Pro stays inside the Pro budget). The signed-in tier comes from RS94:
-  `relevance.js` uses RS94's `signedInUser(request, env)` (`functions/api/auth/session.js`, returning `{uid, pro}` or
-  `null`) as the default hook, so a valid Firebase ID token in `Authorization: Bearer` counts by uid; a missing or
-  invalid token counts as anonymous, by IP. Tests can replace the hook with `setSignedInHook`. Free: only a cache hit (RS43), which never reaches the
+  address by its /64 prefix, since one household or phone holds a whole /64). Callers holding `EVAL_KEY` have no credit cap. Free: only a cache hit (RS43), which never reaches the
   router. The built-in example searches (RS34b) are usually cache hits; an example text sent with any other repo list
   needs a live call and spends a credit like any search (security review 2026-10-24: the text alone must not waive the
   cap). **Refunds** (same review): the credit is handed back only when no provider call ran at all, meaning every
   attempt was a router denial, a cooldown skip, an unreachable provider or a provider's rate-limit reply carrying no
   usage; never for an unparseable or soft reply, a timeout after the request was sent, or any attempt that returned
   usage; and at most 2 refunds per id per day (counted in memory only). Credits reset at 00:00 UTC.
-  **Why 5 and 20.** With the default budget of 0 the whole site has the free pool only: about 165 Workers AI checks
+  **Why 5.** With the default budget of 0 the whole site has the free pool only: about 165 Workers AI checks
   (10,000 neurons at about 60 a check) plus about 107 per Groq model (200,000 tokens a day at about 1,860 a check) x 3,
   so about 490 AI checks a day (Mistral not counted, its free limits are unpublished). A visitor runs about 2.5 searches
   a day (25,000 checks from 10,000 visitors), so 5 covers a normal session twice over while no one visitor can take
-  more than about 1% of the day's pool; 20 is 4 times that as the reason to sign in, still about 4% of the pool. When the
+  more than about 1% of the day's pool. When the
   owner sets a budget B, a paid check costs about $0.000195 (1,800 tokens in, about 200 out with reasoning, on
   gpt-oss-20b) and is reserved at most $0.000315, so B = $4 admits 12,700 to 20,500 more checks; credits cap the worst
   case at 5 checks per address, so total demand stays bounded and the pacer spreads what the budget allows across the
-  day. All four numbers are environment settings.
+  day. The numbers are environment settings.
   **Storage.** The DO keeps, per day, only a salted one-way hash (SHA-256 of a random salt made fresh each UTC day, the
   kind and the IP or uid, first 16 hex characters) and a count. The IP itself is never written; the salt and the table are
   replaced at 00:00 UTC, so hashes cannot be linked across days. The table holds 50,000 ids; when it is full the
@@ -1585,72 +1351,24 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   (this replaces RS34's "no note" for limits only; other failures stay silent). At 0 the page stores only the reset time
   (the RS41 key) and skips the check until then. Plain JS in `web/app.js`, no framework, no em dash (RS66), CSP
   unchanged (RS49: same origin only). Status: implemented and unit-tested; not verified live.
-- **RS97** Pro playbooks as step cards (owner 2026-10-25: "put all these steps ... as playbook for users ... for pro users
-  only", "step by step cards ... like flashcards that they can mark as complete", "ability to go back to earlier step";
-  builds on RS87, RS94; Pro sells hands-on help, not AI ranking). A playbook is a setup guide (the first: adding Google
-  sign-in with Firebase to your own app), split into steps.
-  **Pro only, truly.** The text never sits in this public repo or in the site's static files. The owner keeps the
-  sources in the git-ignored `playbooks/` folder; `ops/playbooks.py` (standard library only) turns each `playbooks/<id>.md`
-  (a `# Title` line, then `## N. Step title` sections) into JSON and prints the `wrangler kv key put` commands that store
-  it in a Cloudflare KV namespace bound to Pages as `PLAYBOOKS` (`pb:index` lists `{id, title, steps}`; `pb:<id>` holds
-  `{id, title, steps: [{title, body}]}`). `GET /api/pro/playbook` (the index) and `GET /api/pro/playbook?id=<id>`
-  (`functions/api/pro/playbook.js`) answer only a granted Pro key (RS87, header `X-Replore-Plugin-Key`) or a signed-in
-  Pro user (RS94, `Authorization: Bearer`); anyone else gets 403 `pro_required`. Fail closed: no `PLAYBOOKS` binding = 503
-  `playbooks_off`; a malformed id (not 1 to 60 of `a-z`, `0-9`, `-`) = 400; an unknown id = 404; a malformed stored record
-  = 503. Same origin only, a best-effort per-IP limit (30 a minute), `Cache-Control: private, no-store`, codes only in
-  logs (never the key, token or text).
-  **The cards** (`web/playbooks.js`, on `/pro` only, plain JS, no library). The Playbooks section stays hidden unless the
-  index answers 200, so non-Pro visitors never see it. One card at a time: step number, title, body, and a "Mark
-  complete" toggle (`aria-pressed`). Back and Next move one step (arrow keys too); a row of step dots jumps to any step,
-  earlier or later, and a done step's dot is filled. A progress line and bar ("4 of 9 done"). Changing card slides it
-  (transform and opacity, about 240 ms; none under reduced motion). Progress (done steps and the last step open) is kept
-  only in this browser, `localStorage` key `replore.pb.<id>`, wrapped in try/catch (RS22); nothing is sent back. Bodies
-  are rendered from a safe subset: paragraphs, `-` bullets, `1.` numbered steps, `**bold**`, `` `code` `` and https links (new tab,
-  `rel="noopener noreferrer"`), built with text nodes, never `innerHTML` of the stored text, so a playbook is data, not
-  code (RS9, RS25). No em dash in the copy (RS66). `PRIVACY.md` lists the key (RS33).
-  On phones (520px and narrower) the playbook picker is one row that swipes sideways (scroll snap), so the open step
-  starts near the top instead of below a screen of stacked buttons (owner 2026-10-25). Five playbooks live in KV since
-  2026-10-25: custom domain and HTTPS, Stripe payments, email deliverability, Firebase Google sign-in, launch admin; the
-  RS99 tile names them.
-  Motion (RS100): opening a playbook eases it in (opacity and a small rise, about 260 ms); picks, buttons, Mark complete
-  and dots ease their colour and press scale; on phones the picked playbook glides into view. All of it is off under
-  reduced motion.
-  **Owner steps:** create a KV namespace, bind it as `PLAYBOOKS` in `wrangler.toml` (the project's bindings are managed there; done 2026-10-25, namespace `replore-playbooks` holding `pb:index` and `pb:firebase-google-signin`), run
-  `python ops/playbooks.py` and the printed commands, redeploy. Status: implemented and unit-tested (`tests/test_playbook_fn.mjs`,
-  `tests/test_playbooks_web.js`, `tests/test_playbooks_ops.py`); not verified live (needs the KV namespace).
+- **RS97** Replaced by RS104 (Pro playbooks are now the free setup guides).
 - **RS98** Replore Templates showroom at `/templates/` (owner 2026-10-25: "publish everything into our site", picked a
-  Replore address and "showroom now, sell later"). The paid template gallery (Replore Templates; Cardzo is only the
-  seller) is served at `replore.cardzo.co.in/templates/`.
-  **Never in this repo.** This repository is public and the templates are paid, so no template source, build, demo or
-  screenshot is ever committed here. The storefront is its own Cloudflare Pages project (direct upload from the
-  owner's machine, built with the base path `/templates/`), and `functions/templates/[[path]].js` passes
+  Replore address and "showroom now, sell later"). The template gallery (Replore Templates) is served at `replore.cardzo.co.in/templates/`.
+  **Free and open source (RS104, owner 2026-12-24: "make templates free and opensource").** The template code and the
+  gallery's own source live in the public repo `chittychat-studio/replore-templates`, not here, so this repo stays small.
+  The gallery is its own Cloudflare Pages project (direct upload), and `functions/templates/[[path]].js` passes
   `GET`/`HEAD` requests for `/templates` and `/templates/*` through to it.
   **The pass-through.** The upstream is the plain variable `TEMPLATES_ORIGIN` (an `https://` origin, nothing else;
   for example the project's `pages.dev` address). Fail closed: unset or malformed = 503 `templates_off`, a failed or
   timed-out upstream (10 s) = 502, never a page from anywhere else (RS7). Only the path and query under `/templates`
   are forwarded, with the same path; no cookies, `Authorization`, or Replore keys or headers are sent upstream, and the
-  upstream's `Set-Cookie` is dropped. Methods other than `GET` and `HEAD` = 405 (the store sells through Stripe
-  Payment Links, which never post here). Responses keep the storefront's own headers (its `_headers`). The store serves
-  no template code at all: no live demos, only screenshots and short muted preview videos (owner: "ensure nothing is
-  leaked for free users"). Redirects from the upstream are rewritten only when they point back into its own origin.
-  **Showroom first.** Every template shows with its Draft tag and a "Coming soon" Buy button until the owner finishes
-  the storefront's Stripe and licence go-live checklist; nothing is sold through Replore itself. A "Templates" link in
-  the footer, beside Replore Pro. No em dash in the copy (RS66).
+  upstream's `Set-Cookie` is dropped. Methods other than `GET` and `HEAD` = 405. Responses keep the storefront's own headers (its `_headers`). Redirects from the upstream are rewritten only when they point back into its own origin.
+  **No shop.** No price, buy button, checkout, refund page or account. Each template links to its code. A "Templates" link
+  is in the footer. No em dash in the copy (RS66).
   **Owner steps:** `npx wrangler login`; create the Pages project; deploy the storefront; set `TEMPLATES_ORIGIN` on
   the Replore Pages project (Production and Preview); redeploy. Status: implemented and unit-tested
   (`tests/test_templates_fn.mjs`); not verified live.
-- **RS99** The Pro window and `/pro` list every Pro benefit (owner 2026-10-25: "pro screen should give all benefits we
-  offer in pro", "its outdated now"; layout from the Stitch screen "Replore - Leo, Pro Modal Redesign" in the owner's
-  project "Replore 3D Website Redesign"). Pro sells getting a project live, not AI ranking (it no longer says "meaning").
-  One short line under the title, "Get your idea live faster: the boring setup and admin, packaged for you." (owner 2026-10-25: "get to the point", "we help you save time with all mundane admin done as a package", "get your idea live faster"); then six tiles, each a mono number, a title and one line: Skip the
-  queue (RS87 per-IP limit skip); No daily limit (RS96: 5 a day anonymous, 20 signed in, Pro uncapped); Step-by-step
-  playbooks (RS97); Everywhere you build (web, Claude Code plugin, MCP agents, RS87); Sign in with Google (RS94); Help
-  from a person (owner commitment 2026-10-25: hands-on help by email at hello@cardzo.co.in). Then two plan cards,
-  Monthly and Yearly (the yearly one highlighted with a "Launch offer" tag), whose prices `pro-core.js` fills from the
-  same `PRO_PRICE` / `PRO_PRICE_YEAR` / `PRO_PRICE_YEAR_WAS` the buy buttons use, so they never disagree; then the
-  buttons and "Sold by Stripe. Cancel any time." The copy Stitch invented (telemetry claims, "instant activation",
-  "millions of repositories") is not used: every claim must be true today (RS7). No icon tiles (the slop rules), no em
-  dash (RS66). Tiles lift 2 px on hover (transform only, none under reduced motion). On screens 960 px and wider the benefits sit left and the plans, buttons and key form right, tightened so a laptop (about 1175 by 716) shows it all without scrolling (owner 2026-10-25); phones keep one column. Owner 2026-10-25: the two Stripe Payment Links are set (Pro goes on sale), and neither `/pro` nor the Pro window shows Leo; on wide screens the offer sentence is hidden (the yearly card's tag, price and struck price say it) so the window fits without scrolling. The plan cards themselves are the buy buttons ("Get Pro monthly", "Get Pro yearly"; owner 2026-10-25: "monthly click doesn't work", and no "get key / paste key / buy key" language): there are no separate key buttons; one line says Stripe brings you back and Pro turns on in this browser (true: `/pro` saves the claimed key when none is stored); the key form folds away under "Using the Claude Code plugin or an MCP agent? Add your Pro key" (opened when a key is saved). Google sign-in (RS94) becomes the way Pro follows a user across devices once Firebase is configured; until then no copy promises it beyond the benefit tile. The yearly link carries the owner's launch promotion code (`?prefilled_promo_code=YEAR50`, a 50%-off-once coupon on Replore Pro); checked on Stripe's checkout page, it charges the launch price for the first year and the full price after, which is what the Launch offer line says (RS7). Without a prefilled code the yearly card hides the "Launch offer" tag and line.
+- **RS99** Retired by RS104 (the Pro benefits list).
 - **RS100** Filters and sort never make the page jump (owner 2026-10-25: "why is the screen flickering going up and down
   when I click on filter?"). A filter, star or update switch, Clear, or a new sort order keeps the number of cards already
   revealed (it used to reset to 10, so the page shrank, the browser jumped up, the scroll-for-more marker came into view
@@ -1698,8 +1416,8 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   per job. The icon is Leo's face: a dark visor, two smiling eyes and an antenna.
   **Home, in order.** The search and three examples (tapping an example runs it); one real idea in three steps with real,
   dated results; trending as a plain list of five (three on phones) where a tap finds similar repos, fetched only when
-  the list is near the screen; the coding-tool setup, each tool opening its own steps; the launch planner; Free and Pro;
-  four questions. The menu has five entries. Everything else is in the footer.
+  the list is near the screen; the coding-tool setup, each tool opening its own steps; the launch planner; free and open source;
+  four questions. The menu has four entries. Everything else is in the footer.
   **Results.** Searching folds the home page away and keeps the search bar at the top, so the answer starts under it.
   Leo packs **one** starting point (`leoPick`): the best-ranked repo for the main part of the idea that is free for
   commercial use, has a main language, is not an awesome list and passed the relevance check. No such repo, no pick, and
@@ -1711,10 +1429,17 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   **The satchel.** The bar at the bottom shows what is in the plan, each repo removable, and "Get the build plan in"
   Claude, ChatGPT or Gemini, one tap each; Preview prompt opens the plan window. Phones show one button, Get build plan.
   So an idea reaches the visitor's AI in three actions: type, Enter, choose the AI.
-  **Pro** lives on `/pro` only (the window is gone). Prices shown are the ones Stripe charges: on 2026-12-24 Stripe
-  rejected the launch code, so the yearly plan shows its full price and no first-year offer until a code works.
   **Motion.** Each part of the story arrives once as it scrolls in, a repo you add flies into the satchel, windows and the
   side panel ease in; transform and opacity only, nothing under reduced motion.
+- **RS104** Free and open source (owner 2026-12-24: "no need to monetize anything on replore let it be total opensource").
+  Replore sells nothing: no plan, key, price, checkout, sign-in or payment provider anywhere on the site, in the plugin or
+  in the server functions, and no copy that hints at one. Where an older rule says otherwise, this one wins. The home page
+  says it once, in one short section that links to the code (MIT). `/pro` redirects to `/guides`.
+  **Setup guides.** `/guides` holds the five guides that used to be paid, as step cards. The text is `web/guides/<id>.md`, in this repo; each
+  link opens that file without JavaScript. Progress stays in the browser. Text is rendered with text nodes only.
+  **What stays.** The daily AI allowance (RS96) protects the shared free allowance; it is a cost limit, not a tier, and copy may
+  state its number only while the router is bound. The router keeps two pools, free and paid overflow. The meaning route
+  still needs the server key (RS34g), because it has no bot check.
 - **RX1** Scraping github.com HTML, or any non-API source.
 - **RX2** Caching results on disk. (Scope: the plugin and its scripts. A server-side index of repo metadata is allowed only as RS42 Phase 2, after its gates.)
 - **RX3** Ranking by forks, trending or download counts. (Relevance, stars and license-freedom are the only

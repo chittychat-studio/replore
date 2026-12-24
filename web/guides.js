@@ -1,18 +1,27 @@
-// SPEC RS97: Pro playbooks as step cards on /pro. The section stays hidden unless /api/pro/playbook answers 200 for this
-// visitor's Pro key (RS87) or Google sign-in (RS94), so non-Pro visitors never see it. One card at a time: Back / Next
-// (arrow keys too), step dots to jump to any step, "Mark complete", a progress line. Progress lives only in this browser
-// (localStorage "replore.pb.<id>", try/catch). Stored text is data: rendered with text nodes from a safe subset
-// (paragraphs, "- " bullets, "1. " numbered steps, **bold**, `code`, https links), never innerHTML.
-var PB_API="/api/pro/playbook", PB_STORE="replore.pb.";
+"use strict";
+// SPEC RS104: the free setup guides on /guides, one step card at a time. The text is web/guides/<id>.md, fetched from this site;
+// without JavaScript each link opens that file. Back / Next (arrow keys too), step dots, "Mark complete", a progress line.
+// Progress lives only in this browser (localStorage "replore.pb.<id>", try/catch). The text is rendered with text nodes from a
+// safe subset (paragraphs, "- " bullets, "1. " numbered steps, **bold**, `code`, https links), never innerHTML.
+var PB_STORE="replore.pb.";
+
+// "# Title", an intro, then "## 1. Step title" sections -> {title, intro, steps:[{title, body}]}
+function pbParse(text){ var title="", intro=[], steps=[], cur=null;
+  String(text||"").replace(/\r/g,"").split("\n").forEach(function(ln){ var m;
+    if(!title&&(m=/^#\s+(.+)$/.exec(ln))){ title=m[1].trim(); return; }
+    if((m=/^##\s+(?:\d+[.)]\s*)?(.+?)\s*$/.exec(ln))){ cur={title:m[1],body:""}; steps.push(cur); return; }
+    if(ln.trim()==="---") return;
+    if(cur) cur.body+=ln+"\n"; else intro.push(ln); });
+  return {title:title,intro:intro.join("\n").trim(),steps:steps}; }
 
 // "line one\n- a\n- b\n\n1. x" -> [{p:[...inline]}, {ul:[[...inline],[...inline]]}, {ol:[[...inline]]}, ...]
-function pbBlocks(body){ var out=[], para=[], list=null, kind="ul";
+function pbBlocks(body){ var out=[], para=[], list=null, kind="ul", start=1;
   function flushP(){ if(para.length){ out.push({p:pbInline(para.join(" "))}); para=[]; } }
-  function flushL(){ if(list){ var b={}; b[kind]=list; out.push(b); list=null; } }
+  function flushL(){ if(list){ var b={}; b[kind]=list; if(kind==="ol"&&start>1) b.start=start; out.push(b); list=null; } }
   String(body||"").replace(/\r/g,"").split("\n").forEach(function(raw){ var ln=raw.trim();
     if(!ln){ flushP(); flushL(); return; }
-    var m=/^[-*]\s+(.*)$/.exec(ln), k=m?"ul":"ol"; if(!m) m=/^\d+[.)]\s+(.*)$/.exec(ln);
-    if(m){ flushP(); if(list&&kind!==k) flushL(); kind=k; (list=list||[]).push(pbInline(m[1])); return; }
+    var m=/^[-*]\s+(?:\[ \]\s+)?(.*)$/.exec(ln), k=m?"ul":"ol", n=1; if(!m&&(m=/^(\d+)[.)]\s+(.*)$/.exec(ln))){ n=+m[1]; m=[ln,m[2]]; }
+    if(m){ flushP(); if(list&&kind!==k) flushL(); kind=k; if(!list) start=n; (list=list||[]).push(pbInline(m[1])); return; }
     if(list&&/^\s/.test(raw)){ list[list.length-1]=list[list.length-1].concat([{t:" "}],pbInline(ln)); return; }   // an indented line continues the item
     flushL(); para.push(ln); });
   flushP(); flushL(); return out; }
@@ -33,20 +42,14 @@ function pbRenderInline(parent,parts){ parts.forEach(function(x){
   else parent.appendChild(document.createTextNode(x.t)); }); }
 function pbRenderBody(parent,body){ pbBlocks(body).forEach(function(b){
   if(b.p){ var p=pbEl("p"); pbRenderInline(p,b.p); parent.appendChild(p); }
-  else { var l=pbEl(b.ol?"ol":"ul"); (b.ol||b.ul).forEach(function(it){ var li=pbEl("li"); pbRenderInline(li,it); l.appendChild(li); }); parent.appendChild(l); } }); }
-
-async function pbFetch(q){ var h={Accept:"application/json"};
-  var k=typeof proKeyGet==="function"?proKeyGet():""; if(k) h["X-Replore-Plugin-Key"]=k;
-  if(typeof authHeader==="function"){ try{ h=await authHeader(h); }catch(_){} }
-  var r=await fetch(PB_API+(q||""),{headers:h,credentials:"same-origin"}); if(r.status!==200) return null;
-  try{ return await r.json(); }catch(_){ return null; } }
+  else { var l=pbEl(b.ol?"ol":"ul"); if(b.start) l.start=b.start; (b.ol||b.ul).forEach(function(it){ var li=pbEl("li"); pbRenderInline(li,it); l.appendChild(li); }); parent.appendChild(l); } }); }
 
 function pbOpen(box,book){
   var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches, n=book.steps.length, st=pbLoad(book.id);
   st.done=st.done.filter(function(i){ return i<n; }); st.at=Math.min(Math.max(st.at,0),n-1);
   var view=box.querySelector(".pb-view"); view.textContent="";
-  var head=pbEl("div","pb-head"), title=pbEl("h3","pb-title",book.title), prog=pbEl("p","pb-prog"), bar=pbEl("div","pb-bar"), fill=pbEl("i");
-  bar.appendChild(fill); bar.setAttribute("aria-hidden","true"); head.appendChild(title); head.appendChild(prog); head.appendChild(bar);
+  var head=pbEl("div","pb-head"), title=pbEl("h2","pb-title",book.title), intro=pbEl("div","pb-body"), prog=pbEl("p","pb-prog"), bar=pbEl("div","pb-bar"), fill=pbEl("i");
+  bar.appendChild(fill); bar.setAttribute("aria-hidden","true"); pbRenderBody(intro,book.intro); head.appendChild(title); head.appendChild(intro); head.appendChild(prog); head.appendChild(bar);
   var card=pbEl("article","pb-card"); card.setAttribute("aria-live","polite");
   var nav=pbEl("div","pb-nav"), back=pbEl("button","pb-btn","Back"), dots=pbEl("div","pb-dots"), next=pbEl("button","pb-btn pb-next","Next");
   back.type=next.type="button"; dots.setAttribute("role","group"); dots.setAttribute("aria-label","Steps");
@@ -54,7 +57,7 @@ function pbOpen(box,book){
   nav.appendChild(back); nav.appendChild(dots); nav.appendChild(next);
   view.appendChild(head); view.appendChild(card); view.appendChild(nav);
   function paint(dir){ var s=book.steps[st.at], done=st.done.indexOf(st.at)>=0; card.textContent="";
-    var num=pbEl("p","pb-num","Step "+(st.at+1)+" of "+n), h=pbEl("h4","pb-step",s.title), body=pbEl("div","pb-body");
+    var num=pbEl("p","pb-num","Step "+(st.at+1)+" of "+n), h=pbEl("h3","pb-step",s.title), body=pbEl("div","pb-body");
     pbRenderBody(body,s.body);
     var mark=pbEl("button","pb-mark"+(done?" on":""),done?"Completed":"Mark complete"); mark.type="button"; mark.setAttribute("aria-pressed",String(done));
     mark.addEventListener("click",function(){ var j=st.done.indexOf(st.at); if(j>=0) st.done.splice(j,1); else st.done.push(st.at); pbSave(book.id,st); paint(0);
@@ -72,18 +75,21 @@ function pbOpen(box,book){
   view.onkeydown=function(e){ if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     if(e.key==="ArrowLeft"){ e.preventDefault(); go(-1); } else if(e.key==="ArrowRight"){ e.preventDefault(); go(1); } };
   paint(0);
-  if(!reduce&&view.animate) view.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.22,1,.36,1)"}); }   // a newly opened playbook eases in
+  if(!reduce&&view.animate) view.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.22,1,.36,1)"}); }   // a newly opened guide eases in
 
-async function pbStart(){ var box=document.getElementById("ppBooks"); if(!box) return;
-  var idx=await pbFetch(""); if(!idx||!Array.isArray(idx.playbooks)||!idx.playbooks.length) return;   // not Pro, or nothing stored: stays hidden
-  var list=box.querySelector(".pb-list"); list.textContent="";
-  idx.playbooks.forEach(function(p){ var b=pbEl("button","pb-pick"); b.type="button";
-    b.appendChild(pbEl("span","pb-pick-t",p.title)); b.appendChild(pbEl("span","pb-pick-n",p.steps+" steps"));
-    b.addEventListener("click",async function(){ [].forEach.call(list.children,function(x){ x.classList.toggle("on",x===b); x.setAttribute("aria-pressed",String(x===b)); });
-      if(b.scrollIntoView) b.scrollIntoView({block:"nearest",inline:"nearest",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});   // phones: the picked playbook glides into view
-      var book=await pbFetch("?id="+encodeURIComponent(p.id)); if(book&&book.steps) pbOpen(box,book); });
-    list.appendChild(b); });
-  box.hidden=false; if(idx.playbooks.length===1){ list.hidden=true; list.firstChild.click(); } }   // one playbook: no picker
+function pbStart(){ var box=document.getElementById("guides"); if(!box) return;
+  var links=[].slice.call(box.querySelectorAll(".pb-pick")), err=box.querySelector(".pb-err"), calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  function idOf(a){ return a.getAttribute("href").replace(/^.*\/|\.md$/g,""); }
+  function show(a){ err.hidden=true;
+    return fetch(a.getAttribute("href")).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){
+      var book=pbParse(t); if(!book.steps.length) throw 0; book.id=idOf(a);
+      links.forEach(function(x){ x.classList.toggle("on",x===a); if(x===a) x.setAttribute("aria-current","true"); else x.removeAttribute("aria-current"); });
+      pbOpen(box,book); if(location.hash!=="#"+book.id) history.replaceState(null,"","#"+book.id);
+      var v=box.querySelector(".pb-view"); v.focus({preventScroll:true}); v.scrollIntoView({block:"start",behavior:calm?"auto":"smooth"});
+    }).catch(function(){ err.hidden=false; }); }
+  links.forEach(function(a){ a.addEventListener("click",function(e){ if(e.ctrlKey||e.metaKey||e.shiftKey||e.button) return; e.preventDefault(); show(a); }); });
+  function fromHash(){ var a=links.filter(function(x){ return "#"+idOf(x)===location.hash; })[0]; if(a) show(a); }
+  window.addEventListener("hashchange",fromHash); fromHash(); }
 
 if(typeof document!=="undefined" && document.getElementById){
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",pbStart); else pbStart(); }

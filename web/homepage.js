@@ -2,11 +2,6 @@
 // SPEC RS103: the home page's own behaviour (scroll reveals, copy buttons). Search and results live in app.js.
 (function(){
   var $=function(id){ return document.getElementById(id); }, still=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches);
-  // prices come from pro-core.js, so the page can never show a price the checkout does not have
-  if(typeof proConfig==="function"&&typeof proButtons==="function"){
-    var p=proButtons(proConfig(),location.hostname);
-    if(p.on){ $("home-pro-offer").hidden=false; $("home-pro-price").textContent=p.month.price; }
-  }
   document.querySelectorAll("[data-focus-search]").forEach(function(b){ b.addEventListener("click",function(){
     if(window.__lenis) window.__lenis.scrollTo(0); else window.scrollTo({top:0,behavior:still?"auto":"smooth"});
     $("q").focus({preventScroll:true}); }); });

@@ -3,7 +3,7 @@
 
 Any MCP-capable agent (Claude Code, Codex CLI, Cursor, Gemini CLI, VS Code/Copilot, Windsurf, Cline) can
 call the `find_repos` and `check_repos` tools (RS56 trust check), whatever model it runs. Standard library only (RS11); no model call, no key (RS1).
-Opt-in `semantic` sends the description to Replore's own server with REPLORE_KEY (RS87), never printed.
+Opt-in `semantic` sends the description to Replore's own server with REPLORE_PLUGIN_KEY (RS34g), never printed.
 stdout carries only newline-delimited JSON-RPC 2.0 messages; diagnostics go to stderr.
 
 Run: python3 scripts/mcp_server.py   (the agent starts it; you don't talk to it directly)
@@ -65,7 +65,7 @@ TOOL = {
                                     "when the user asks to sort by safety or trust."},
             "semantic": {"type": "boolean", "description": "Opt-in, only when the user asks for meaning-based "
                          "ranking: sends 'description' and the top repos' public names/descriptions to Replore's own "
-                         "server (RS42), which needs a Replore Pro key in REPLORE_KEY (RS87). Tell the user first. "
+                         "server (RS42), which needs a server key in REPLORE_PLUGIN_KEY (RS34g). Tell the user first. "
                          "If it is unavailable the output says keyword-only."},
             "description": {"type": "string", "maxLength": 200,
                             "description": "The user's whole project description, used with semantic=true."},
@@ -153,7 +153,7 @@ def call_find_repos(args, fetcher=None, trust_get=None, semantic_fn=None):
     if flags["semantic"] and not (desc or "").strip():
         return _bad("'semantic' needs 'description' (the user's whole project description).")
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")  # RS8: never echoed
-    # RS87: semantic reads REPLORE_KEY (or REPLORE_PLUGIN_KEY) inside hybrid.semantic; sent only to Replore's hosts
+    # RS34g: semantic reads REPLORE_PLUGIN_KEY inside hybrid.semantic; sent only to Replore's hosts
     try:
         res = scout.scout(queries, fetcher=fetcher, top=None if flags["all"] else 20,
                           candidates=None if flags["all"] else 40, license_mode=lic,
@@ -174,9 +174,9 @@ def call_find_repos(args, fetcher=None, trust_get=None, semantic_fn=None):
     elif flags["trust"]:
         scout.add_trust(res, token, trust_get)   # RS56: a failed part says "couldn't check"; the search still returns
     out = scout.render_markdown_grouped(res) if flags["group"] else scout.render_markdown(res)
-    if flags["semantic"]:   # RS42 / RS87: say what actually ran
+    if flags["semantic"]:   # RS42: say what actually ran
         out += ("\n\nMeaning ranking: on (Replore's server)." if res.get("semantic") == "ok" else
-                "\n\nMeaning ranking unavailable (no Pro key, key not accepted, or the server's meaning route is off): "
+                "\n\nMeaning ranking unavailable (no server key, key not accepted, or the server's meaning route is off): "
                 "these results are keyword-only.")
     return _text(PREAMBLE + out, False)
 

@@ -25,7 +25,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css?v=22e24b2270">
-<link rel="stylesheet" href="site.css?v=6f75050c51">
+<link rel="stylesheet" href="site.css?v=81008dd09e">
 </head>
 <body class="home">
 <a class="skip" href="#q">Skip to search</a>
@@ -35,7 +35,6 @@
     <a class="nav-btn" href="#how">How it works</a>
     <button type="button" id="trendBtn" class="nav-btn">Trending</button>
     <button type="button" id="pluginBtn" class="nav-btn">Plugin</button>
-    <a id="proBtn" class="nav-btn pro-el" href="/pro" hidden>Pro</a>
     <a id="starBtn" class="nav-btn nav-star" href="https://github.com/chittychat-studio/replore" target="_blank" rel="noopener">Star on GitHub</a>
   </nav>
   <button id="navToggle" class="nav-toggle" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 5h12M2 11h12"/></svg></button>
@@ -139,12 +138,9 @@
     </section>
 
     <section class="price" aria-labelledby="prH">
-      <h2 id="prH">Free to use. Pro when you want a hand</h2>
-      <div class="price-g">
-        <div class="pl"><h3>Free</h3><ul><li>Search, licence checks and the build plan prompt</li><li>5 AI-ranked searches a day, then keyword ranking</li><li>The plugin and the launch planner</li></ul></div>
-        <div class="pl pl-pro" id="home-pro-offer" hidden><h3>Pro <span id="home-pro-price"></span></h3><ul><li>No daily limit and no queue for AI ranking</li><li>Step-by-step setup for your domain, payments and email</li><li>Help from a person when you are stuck</li></ul><a class="btn" href="/pro">See Pro</a></div>
-      </div>
-      <p class="tpl">Want a finished design to start from? <a href="/templates/">Browse Replore Templates</a></p>
+      <h2 id="prH">Free, and the code is yours too</h2>
+      <p class="open-p">Everything here is free. No plans, no sign-up. The code is on GitHub under the MIT licence, so you can use it, change it or run your own copy.</p>
+      <div class="acts"><a class="btn" href="https://github.com/chittychat-studio/replore" target="_blank" rel="noopener">See the code</a><a class="link-btn" href="/guides">Free setup guides</a><a class="link-btn" href="/templates/">Website templates</a></div>
     </section>
 
     <section class="faq" aria-labelledby="faqH">
@@ -164,7 +160,7 @@
     <p class="foot-b"><svg class="mark" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 8V4.6" stroke="currentColor" stroke-width="2.6"/><circle cx="16" cy="3.4" r="2.6" fill="currentColor"/><rect x="2" y="7.5" width="28" height="22.5" rx="9" fill="currentColor"/><path d="M8.2 20.4a3.3 3.3 0 0 1 6 0M17.8 20.4a3.3 3.3 0 0 1 6 0" fill="none" stroke="var(--eye,#fff)" stroke-width="2.7" stroke-linecap="round"/></svg><b>Replore</b><span class="brand-tag">The repo scout for vibe coders</span></p>
     <nav aria-label="More">
       <a href="/templates/">Templates</a>
-      <a href="/pro">Replore Pro</a>
+      <a href="/guides">Setup guides</a>
       <a href="/evals">How ranking is tested</a>
       <button type="button" class="link-btn" id="aboutBtn">About the results</button>
       <button type="button" class="link-btn" id="fbBtn">Feedback</button>
@@ -316,7 +312,7 @@
 <div class="modal" id="privacyModal"><div class="sheet">
   <button class="x" data-close aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
   <h2>Privacy</h2>
-  <p class="mut">Replore has optional Google sign-in for Pro users and no user database, and stores nothing you type. Our host counts page views
+  <p class="mut">Replore has no sign-up and no user database, and stores nothing you type. Our host counts page views
     with Cloudflare Web Analytics, without cookies (see below).</p>
   <ul class="guide">
     <li><b>Your search words</b> go from your browser straight to <b>GitHub</b> (with your IP address) to run the search.</li>
@@ -326,9 +322,9 @@
       (<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>,
       <a href="https://groq.com/privacy-policy/" target="_blank" rel="noopener">Groq</a>). If a check fails we record only the
       error type and time. If the check is unavailable you get the keyword results unchanged.</li>
-    <li><b>Daily AI checks:</b> to share the free AI allowance, our server counts how many AI checks you ran today (5 a day, 20 if
-      you are signed in; answers served from the cache are free). It keeps only that number, under a salted one-way
-      fingerprint of your IP address (an IPv6 address by its /64 prefix) or, signed in, of your account id, never the address or id itself, and deletes every count at 00:00 UTC.</li>
+    <li><b>Daily AI checks</b> (only when switched on): to share the free AI allowance, our server can count how many AI checks
+      you ran today (5 a day; answers served from the cache are free). It keeps only that number, under a salted one-way
+      fingerprint of your IP address (an IPv6 address by its /64 prefix), never the address itself, and deletes every count at 00:00 UTC.</li>
     <li><b>Meaning-based search</b> (only when switched on): the same check asks an AI model what your words mean and looks
       them up in an index of public repo names and descriptions (Cloudflare Vectorize). Every repo found that way is checked
       live on GitHub before you see it.</li>
@@ -352,16 +348,7 @@
       <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">privacy policy</a>.</li>
     <li><b>On your device only:</b> your last search, results and filters, so a refresh brings them back. Use the clear button in the
       search bar, or the Replore logo, to delete them.</li>
-    <li><b>A Replore Pro key</b>, only if you save one: it stays in this browser and goes only with your relevance checks
-      to our function, which asks <b>Stripe</b> (who sells Pro) whether its subscription is active, under Stripe's privacy policy. We never
-      keep it or log it, and it is never put in the page address or sent with feedback. Remove key, or clear this site's
-      data, to delete it.</li>
-    <li><b>Optional Google sign-in</b> (for Pro users, only if you use it): Firebase Authentication, run by Google, keeps your
-      user id, Google email address, name, profile photo URL, the provider (google.com) and when you signed up and last signed in,
-      plus a Pro link (whether Pro is on, your Stripe subscription id and when we last asked Stripe). Your browser keeps the
-      sign-in token in IndexedDB and a <code>replore.auth</code> hint until you sign out. Payment details are held only by Stripe.
-      Delete my account removes it all at once; it does not cancel Stripe. Signing in loads Google's sign-in from
-      accounts.google.com only when you press Sign in with Google; Google may use its own cookies there. Everything else works signed out.</li>
+    <li><b>Setup guides:</b> the steps you tick off are remembered in this browser only.</li>
     <li><b>Uploaded plans</b> are read in your browser and never uploaded; only short feature phrases are searched on GitHub.</li>
     <li><b>Open in Claude</b> or <b>Open in ChatGPT</b> sends the build-plan prompt to your own claude.ai or chatgpt.com
       account, only when you click it. <b>Open in Gemini</b> copies it and opens gemini.google.com; you paste it.</li>
@@ -405,11 +392,9 @@
   <p class="mut rag-only" hidden><b>Hybrid search:</b> repos are ranked by your words and by what you mean, so "voice notes" also finds "speech-to-text". Repos our index finds that the word search missed are checked on GitHub before you see them.</p>
 </div></div>
 
-<script src="pro-core.js?v=f3760e3de8" defer></script>
-<script src="auth.js?v=f43383d4f7" defer></script>
 <script src="vendor/lenis-1.3.26/lenis.min.js" defer></script>
 <script src="vendor/motion-14.1.0/motion.js" defer></script>
-<script src="app.js?v=7fff10e420" defer></script>
-<script src="homepage.js?v=072fc77ffe" defer></script>
+<script src="app.js?v=b955ea7b24" defer></script>
+<script src="homepage.js?v=2e2746581a" defer></script>
 </body>
 </html>

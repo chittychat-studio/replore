@@ -7,10 +7,10 @@ import pathlib
 import re
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
-ASSETS = ("theme.js", "pro-core.js", "auth.js", "app.js", "homepage.js")
+ASSETS = ("theme.js", "app.js", "homepage.js")
 STYLES = ("fonts.css", "site.css")   # RS103: the same two stylesheets on every page
 SECONDARY = {"evals.html": ("theme.js", "evals.js"), "404.html": ("theme.js",),
-             "pro.html": ("theme.js", "pro-core.js", "pro.js", "auth.js", "playbooks.js")}  # RS84, RS90, RS97: loaded by absolute path
+             "guides.html": ("theme.js", "guides.js")}  # RS84, RS104: loaded by absolute path
 
 
 def asset_hash(name):

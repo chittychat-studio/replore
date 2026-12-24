@@ -4,8 +4,6 @@
 // Stores no request content (RS33); failures are logged as codes only (RS34d). Fails open: any problem -> an error status, and the page
 // shows its normal keyword results with a note (never a blank page, never invented repos — RS7).
 
-import { looksLikeProKey, proOn, proSigOk, proSubId, proItemOk, GRANTED, STRIPE_API, stripeKey } from "./pro/claim.js";   // RS87/RS90 shared Pro-key helpers
-import { signedInUser } from "./auth/session.js";   // RS94: a signed-in Pro user (Firebase ID token) = a granted Pro key on the web
 import { BAD_KEY, MAX_ATTEMPTS, normIp, estTokens, outTokens, parseGroqHeaders, parseLimitText, retryAfterSec } from "../../router/src/policy.js";   // RS95
 import { RouterClient, routerCatalog, reasoningModel } from "../../router/src/client.js";   // RS95: keys stay here; the DO gets none
 const MAX_BODY = 16384, MAX_QUERY = 200, MAX_REPOS = 30, MAX_DESC = 160, TIMEOUT_MS = 4500;   // RS41: verify (≤3 s) + AI stays inside the page's 8 s wait
@@ -228,20 +226,12 @@ function chainError(fails, diag) {
 // the call with its own keys and reports the outcome back on the next DO call. DO unreachable -> no paid call: the RS34a
 // free chain runs here and credits are not enforced (the RS34g per-IP limit still applies).
 export const ROUTER_CLIENT = new RouterClient();
-let signedInHook = signedInUser;   // RS96: RS94's signedInUser(request, env) -> {uid, pro} | null; tests may replace it
-export function setSignedInHook(fn) { signedInHook = typeof fn === "function" ? fn : null; }
-export const signedInHookNow = () => signedInHook;   // tests: the hook in force
-export async function signedIn(request, env) {
-  if (!signedInHook) return null;   // hook cleared (tests): every caller is anonymous
-  try { const u = await signedInHook(request, env); return u && typeof u.uid === "string" && u.uid ? { uid: u.uid, pro: u.pro === true } : null; }
-  catch { return null; }
-}
 const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
 // RS96 refunds: a provider did no work only when it was unreachable or refused at once with a rate limit and no usage.
 // Unparseable or soft replies, timeouts after sending, and anything that returned usage all count as work.
 const NO_RUN = new Set(["llm_unreachable", "llm_rate_limited", "llm_daily_limit", "wai_capacity"]);
 export const noProviderRun = (out, sink) => !(sink && sink.usage) && NO_RUN.has(out.code || out.error);
-const label = p => (p.pool === "free" ? p.kind : p.pool === "paid" ? "paid" : "pro");
+const label = p => (p.pool === "free" ? p.kind : "paid");
 async function callProvider(p, k, query, repos, env, fetchImpl, ms, sink) {
   if (p.kind === "workers-ai") {
     const out = await judgeWorkersAI(query, repos, env, ms, sink);
@@ -262,7 +252,7 @@ export async function routedJudge(query, repos, env, fetchImpl = fetch, budgetMs
     if (left < 1000) break;
     const t0 = Date.now();
     const res = await client.call(env, "acquire", { cfg, reports, doFails,
-      check: { tier: rctx.tier === "pro" ? "pro" : "free", credit: parent ? null : rctx.credit || null, parent, exclude, estIn, leftMs: left } });
+      check: { credit: parent ? null : rctx.credit || null, parent, exclude, estIn, leftMs: left } });
     if (!res) {   // fail-safe: never spend money without the ledger
       client.requeue(reports); client.doFails += doFails;
       diag.push({ p: "router", ms: Date.now() - t0, code: "router_down" });
@@ -335,7 +325,7 @@ export async function cachedJudge(query, repos, env, fetchImpl = fetch, cache = 
   }
   const out = rctx && env.ROUTER ? await routedJudge(query, repos, env, fetchImpl, budgetMs, rctx, undefined, waitUntil)
     : await judgeChain(query, repos, env, fetchImpl, budgetMs);
-  if (usable && key && out.status === 200 && out.cacheable) {   // RS95: a per-provider setting (Workers AI, the Pro model)
+  if (usable && key && out.status === 200 && out.cacheable) {   // RS95: a per-provider setting (Workers AI)
     const body = JSON.stringify(out.body);
     const put = Promise.resolve().then(() => cache.put(key, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${ttl}` } }))).catch(() => {});
     if (waitUntil) waitUntil(put); else await put;   // RS41: write the cache after the answer is sent
@@ -375,7 +365,7 @@ export async function verifyTurnstile(request, env, fetchImpl = fetch) {
   } catch { return false; } finally { clearTimeout(timer); }
 }
 
-// RS34g: two server-held keys for callers that can't run Turnstile (RS87 adds Stripe-backed Pro keys below), each compared in constant time (unset or < 16
+// RS34g: two server-held keys for callers that can't run Turnstile, each compared in constant time (unset or < 16
 // characters = closed). PLUGIN_KEY (header X-Replore-Plugin-Key) may be handed to plugin users and opens ONLY the cheap
 // semantic route. EVAL_KEY (header X-Replore-Eval-Key) stays in CI / the owner's machine (live eval, ops/rag_smoke.py) and
 // opens the paid judge route as well. A caller with a valid key also skips the per-IP limit (CI runs from one address).
@@ -390,56 +380,7 @@ export function pluginKeyOk(request, env) { return keyMatches(env.PLUGIN_KEY, re
 export function evalKeyOk(request, env) { return keyMatches(env.EVAL_KEY, request.headers.get("X-Replore-Eval-Key")); }
 export async function botCheck(request, env, fetchImpl = fetch, semantic = false) {
   return evalKeyOk(request, env) || (semantic && pluginKeyOk(request, env))
-    || (semantic && await proKeyOk(request, env, fetchImpl))   // RS87: a granted Pro key = the plugin key's rights
     || verifyTurnstile(request, env, fetchImpl);
-}
-
-// ---- RS87 Replore Pro key: rp.<Stripe subscription id>.<HMAC sig>, issued by /api/pro/claim (RS90), never stored ----
-// Same header as the plugin key (X-Replore-Plugin-Key). Checked only after PLUGIN_KEY / EVAL_KEY fail, only when both
-// STRIPE_SECRET_KEY (restricted, read-only), PRO_SIGNING_SECRET (32+ chars) and PRO_PRICE_IDS (or PRO_PRODUCT_ID) are set,
-// and only for the Pro shape.
-// The signature is verified locally first: a bad one is refused with no Stripe call. Fail closed: only active/trialing opens.
-export { looksLikeProKey, proOn } from "./pro/claim.js";
-export const STRIPE_SUBSCRIPTIONS = STRIPE_API + "/subscriptions/";
-export const PRO_TTL_MS = 600000, PRO_TIMEOUT_MS = 3000, PRO_MAX = 5000, PRO_LOOKUP_MAX = 5, PRO_LOOKUP_WINDOW_MS = 60000;
-const PRO = new Map(), PRO_RATE = new Map();   // sha256(key) -> {ok, until}; IP -> recent Stripe lookups
-export function resetPro() { PRO.clear(); PRO_RATE.clear(); }
-async function sha256hex(s) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-// Stripe's subscription reply -> granted? (200 + status active or trialing + still carries a Pro price, so a switch
-// to another product of the same Stripe account revokes the key)
-export function proGranted(status, j, env = {}) {
-  return status === 200 && !!j && typeof j === "object" && GRANTED.has(j.status) && proItemOk(j, env);
-}
-// One Stripe call, no cache: "granted" | "denied" | "error". 404 = no such subscription (denied).
-export async function validateProKey(subId, env, fetchImpl = fetch) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), PRO_TIMEOUT_MS);
-  try {
-    const res = await fetchImpl(STRIPE_SUBSCRIPTIONS + subId, { method: "GET", redirect: "manual", signal: ctl.signal,
-      headers: { Authorization: `Bearer ${stripeKey(env)}`, Accept: "application/json" } });
-    if (res.status === 404) return "denied";
-    if (res.status !== 200) return "error";
-    let j; try { j = await res.json(); } catch { return "error"; }
-    return proGranted(res.status, j, env) ? "granted" : "denied";
-  } catch { return "error"; } finally { clearTimeout(timer); }
-}
-export async function proKeyOk(request, env, fetchImpl = fetch, now = Date.now()) {
-  if (!proOn(env)) return false;   // Pro route off
-  const key = request.headers.get("X-Replore-Plugin-Key");
-  if (!looksLikeProKey(key)) return false;
-  if (!(await proSigOk(key, env.PRO_SIGNING_SECRET))) return false;   // not signed by us: no Stripe call, no cache entry
-  const id = await sha256hex(key), hit = PRO.get(id);
-  if (hit && hit.until > now) return hit.ok;
-  if (rateLimit(request.headers.get("CF-Connecting-IP"), now, PRO_RATE, PRO_LOOKUP_MAX, PRO_LOOKUP_WINDOW_MS)) return false;
-  const verdict = await validateProKey(proSubId(key), env, fetchImpl);
-  logFailure(env, { evt: "pro", code: "pro_" + verdict, status: verdict === "granted" ? 200 : 403 });   // code only, never the key
-  if (verdict === "error") return false;   // fail closed; not cached, so the next request asks again
-  PRO.set(id, { ok: verdict === "granted", until: now + PRO_TTL_MS });
-  if (PRO.size > PRO_MAX) { for (const [k, v] of PRO) if (v.until <= now) PRO.delete(k); }
-  if (PRO.size > PRO_MAX) PRO.delete(PRO.keys().next().value);
-  return verdict === "granted";
 }
 
 // RS34g: best-effort per-IP rate limit, kept in this isolate's memory (no binding). Cloudflare runs many isolates, so
@@ -460,8 +401,7 @@ export function resetRateLimit() { RATE.clear(); }
 // RS34d: one record per failed check — codes and timings only. Never the query, repos, IP, token or provider text.
 const CODE = s => String(s == null ? "" : s).replace(/[^a-z0-9_:]/gi, "").slice(0, 40);
 export function logFailure(env, ev) {
-  // RS87: evt "pro" = one fresh Stripe verdict (code pro_granted / pro_denied / pro_error), never the key
-  const rec = { evt: ev.evt === "rag_fail" || ev.evt === "pro" ? ev.evt : "relevance_fail", code: CODE(ev.code), status: ev.status | 0,
+  const rec = { evt: ev.evt === "rag_fail" ? ev.evt : "relevance_fail", code: CODE(ev.code), status: ev.status | 0,
     trail: (ev.trail || []).slice(0, 4).map(CODE), ms: Math.max(0, Math.round(ev.ms || 0)), example: !!ev.example };
   try { console.log(JSON.stringify(rec)); } catch {}
   try {
@@ -484,9 +424,7 @@ async function handlePost(request, env, fetchImpl, waitUntil) {
   if (!env.LLM_API_KEY && !(env.AI && typeof env.AI.run === "function")) return json(503, { error: "not_configured" });
   if (!sameOrigin(request)) return json(403, { error: "bad_origin" });
   const keyed = evalKeyOk(request, env) || pluginKeyOk(request, env);   // RS34g: valid-key callers skip the per-IP limit
-  let wait = keyed ? 0 : rateLimit(request.headers.get("CF-Connecting-IP"));   // before the body is read or anything is spent
-  if (wait && await proKeyOk(request, env, fetchImpl)) wait = 0;   // RS87: a granted Pro key skips the limit like PLUGIN_KEY
-  if (wait && (await signedInUser(request, env) || {}).pro) wait = 0;   // RS94: so does a signed-in Pro user
+  const wait = keyed ? 0 : rateLimit(request.headers.get("CF-Connecting-IP"));   // before the body is read or anything is spent
   if (wait) return json(429, { error: "rate_limited", resetsInSec: wait }, {}, { "Retry-After": String(wait) });
   const ct = request.headers.get("Content-Type") || "";
   if (ct.split(";")[0].trim().toLowerCase() !== "application/json") return json(415, { error: "json_only" });
@@ -499,15 +437,13 @@ async function handlePost(request, env, fetchImpl, waitUntil) {
   if (body.mode === "semantic") {   // RS42 plugin opt-in: meaning scores + indexed repos only, no AI judge
     const f = ragFlags(env);
     if (!f.plugin || (!f.rerank && !f.index)) return json(404, { error: "semantic_off" });
-    if (!proOn(env) && !evalKeyOk(request, env) && !pluginKeyOk(request, env)
-        && looksLikeProKey(request.headers.get("X-Replore-Plugin-Key"))) return json(403, { error: "pro_off" });   // RS87
     if (!(await botCheck(request, env, fetchImpl, true))) return json(403, { error: "bot_check_failed" });   // RS34g: plugin key, eval key or Turnstile
     const sem = await semanticScores(body.query, body.repos, env);
     return sem ? json(200, { ...(sem.sim ? { sim: sem.sim } : {}), ...(sem.neighbors ? { neighbors: publicNeighbors(sem.neighbors) } : {}) })
       : json(503, { error: "semantic_unavailable" });
   }
   if (!(await botCheck(request, env, fetchImpl))) return json(403, { error: "bot_check_failed" });
-  const rctx = await routerContext(request, env, fetchImpl, body.query);   // RS95/RS96: null without the ROUTER binding
+  const rctx = routerContext(request, env);   // RS95/RS96: null without the ROUTER binding
   const t1 = Date.now(), f = ragFlags(env), origin = new URL(request.url).origin;
   let out, sem = null;
   if (f.index) {   // RS42: indexed repos first (≤ SEM_BUDGET_MS), then ONE AI check over keyword results + indexed repos
@@ -535,16 +471,11 @@ async function handlePost(request, env, fetchImpl, waitUntil) {
     : json(out.status, { ...(out.resetsInSec ? { error: out.error, resetsInSec: out.resetsInSec } : { error: out.error }), ...credits, ...diag }, meta);
 }
 const publicCredits = c => (c && Number.isInteger(c.left) && Number.isInteger(c.cap) && c.cap > 0 ? { credits: { left: Math.max(0, c.left), cap: c.cap } } : {});
-// RS95/RS96: who is asking, for the router. EVAL_KEY callers and Pro users have no credit cap. A signed-in user (RS94
-// hook) is keyed by uid, everyone else by IP (IPv6 by its /64; hashed in the DO). The example texts get no waiver: only a
-// cache hit is free, and a hit never gets this far (security review: the text alone must not lift the cap).
-export async function routerContext(request, env, fetchImpl = fetch, query = "") {
+// RS95/RS96: who is asking, for the router. EVAL_KEY callers have no credit cap; everyone else is counted by IP (IPv6 by
+// its /64; hashed in the DO). The example texts get no waiver: only a cache hit is free, and a hit never gets this far.
+export function routerContext(request, env) {
   if (!env.ROUTER || typeof env.ROUTER.idFromName !== "function") return null;
-  const owner = evalKeyOk(request, env), user = owner ? null : await signedIn(request, env);
-  const pro = !owner && ((user && user.pro) || await proKeyOk(request, env, fetchImpl));
-  const credit = owner || pro ? { kind: "none" }
-    : user ? { kind: "user", id: user.uid } : { kind: "anon", id: normIp(request.headers.get("CF-Connecting-IP")) || "no-ip" };
-  return { tier: pro ? "pro" : "free", credit };
+  return { credit: evalKeyOk(request, env) ? { kind: "none" } : { kind: "anon", id: normIp(request.headers.get("CF-Connecting-IP")) || "no-ip" } };
 }
 
 // ---- RS42 semantic half of the hybrid search (dark by default) ----

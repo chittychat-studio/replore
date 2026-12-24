@@ -7,5 +7,4 @@ __pycache__/
 *.cjs
 references/
 
-# RS97: Pro playbook sources and their JSON stay out of this public repo
 playbooks/
