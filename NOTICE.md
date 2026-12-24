@@ -6,7 +6,7 @@
 - The explainer video's fonts (Anton, Inter Tight, Instrument Serif) are in video/explainer/assets/fonts/ with their licences.
 
 ## AI-generated media
-- web/leo/wave.webp, search.webp, packing.webp, handoff.webp, walk.webp: Leo the scout, generated October 2026 in Google
+- web/leo/search.webp, packing.webp: Leo the scout, generated October 2026 in Google
   Flow (Nano Banana 2.1) by the owner's account, cut out from green, cropped and converted to WebP on 2026-12-24. The
   sources are in video/explainer/assets/scout/cut/ and the prompts in video/explainer/ART_PROMPTS.md. Google's SynthID
   watermark is embedded.

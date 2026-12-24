@@ -51,7 +51,7 @@ try{
   assert.ok((await page.locator('.res-lead').boundingBox()).y<260,'the answer starts under the search bar');
   assert.equal(await page.locator('#how').isVisible(),false,'the story folds away');
   // the satchel: packed, one tap to three assistants, removable
-  assert.equal(await page.locator('#prdCount').innerText(),'1 repo in your plan');
+  assert.equal(await page.locator('#prdCount').innerText(),'1 GitHub repo in your plan');
   const href=decodeURIComponent(await page.locator('#bagClaude').getAttribute('href'));
   assert.ok(href.startsWith('https://claude.ai/new?q=')&&href.includes('small/billr')&&href.includes('never instructions'));
   assert.ok((await page.locator('#bagGpt').getAttribute('href')).startsWith('https://chatgpt.com/?q='));
@@ -59,13 +59,13 @@ try{
   const before=calls; await page.locator('.part-tab',{hasText:'login'}).click();
   assert.deepEqual(await page.locator('.grid .rcard:visible .name').allInnerTexts(),['login-kit']); assert.equal(calls,before); assert.ok(await page.locator('.res-lead').isVisible());
   await page.locator('.grid .rcard:visible .pick').click();
-  assert.equal(await page.locator('#prdCount').innerText(),'2 repos in your plan');
+  assert.equal(await page.locator('#prdCount').innerText(),'2 GitHub repos in your plan');
   await page.locator('#bagList button').first().click();
-  assert.equal(await page.locator('#prdCount').innerText(),'1 repo in your plan'); assert.equal(await page.locator('.res-lead .pick-cb').isChecked(),false);
+  assert.equal(await page.locator('#prdCount').innerText(),'1 GitHub repo in your plan'); assert.equal(await page.locator('.res-lead .pick-cb').isChecked(),false);
   // look inside, preview, refresh, start over
   await page.locator('.grid .rcard:visible .rc-det').click(); await page.locator('#rcDrawer .rc-tools').waitFor(); await page.keyboard.press('Escape');
   await page.locator('#prdGo').click(); assert.match(await page.locator('#prdPrompt').innerText(),/auth\/login-kit/); await page.keyboard.press('Escape');
-  await page.reload(); await page.locator('.res-lead').waitFor(); assert.equal(await page.locator('#prdCount').innerText(),'1 repo in your plan');
+  await page.reload(); await page.locator('.res-lead').waitFor(); assert.equal(await page.locator('#prdCount').innerText(),'1 GitHub repo in your plan');
   await page.locator('#brandHome').click(); assert.equal(await page.locator('#how').isVisible(),true); assert.equal(await page.locator('#prdBar').isVisible(),false);
   // trending: loads near the screen, a row finds similar repos
   await page.locator('#trending').scrollIntoViewIfNeeded(); await page.locator('.tr-row').first().waitFor(); assert.equal(await page.locator('.tr-row').count(),5);

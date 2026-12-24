@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Replore: the repo scout for vibe coders</title>
+<title>Replore: the GitHub repo scout for vibe coders</title>
 <meta name="description" content="Describe the app you want. Replore finds open-source GitHub code you can reuse, says in plain words what its licence lets you do, and turns your picks into a build plan prompt for your own AI.">
 <!-- Replore web page (SPEC RS22, RS103). Static: this file, site.css and the scripts below. No build step, no key or token.
      Security headers and the Content-Security-Policy live in web/_headers (RS49): keep every script in a file, never inline. -->
@@ -11,21 +11,21 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Replore">
 <meta property="og:url" content="https://replore.cardzo.co.in/">
-<meta property="og:title" content="Replore: the repo scout for vibe coders">
+<meta property="og:title" content="Replore: the GitHub repo scout for vibe coders">
 <meta property="og:description" content="Don’t reinvent the wheel. Describe your idea in plain words. Get the open-source GitHub repos that fit, with a plain license verdict.">
 <meta property="og:image" content="https://replore.cardzo.co.in/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Replore: find it before you build it. Leo the scout waves beside the headline.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Replore: the repo scout for vibe coders">
+<meta name="twitter:title" content="Replore: the GitHub repo scout for vibe coders">
 <meta name="twitter:description" content="Don’t reinvent the wheel. Describe your idea in plain words. Get the open-source GitHub repos that fit, with a plain license verdict.">
 <meta name="twitter:image" content="https://replore.cardzo.co.in/og.jpg">
 <link rel="canonical" href="https://replore.cardzo.co.in/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css?v=22e24b2270">
-<link rel="stylesheet" href="site.css?v=7915487dfb">
+<link rel="stylesheet" href="site.css?v=d90fccf0b5">
 </head>
 <body class="home">
 <a class="skip" href="#q">Skip to search</a>
@@ -33,6 +33,7 @@
   <button type="button" class="brand" id="brandHome" aria-label="Replore, back to the start"><img class="mark" src="leo/icon.webp" alt="" width="44" height="41"><span>Replore</span></button>
   <nav class="nav" id="nav" aria-label="Site">
     <a class="nav-btn" href="#how">How it works</a>
+    <a class="nav-btn" href="/templates/">Templates</a>
     <button type="button" id="trendBtn" class="nav-btn">Trending</button>
     <button type="button" id="pluginBtn" class="nav-btn">Plugin</button>
     <a id="starBtn" class="nav-btn nav-star" href="https://github.com/chittychat-studio/replore" target="_blank" rel="noopener">Star on GitHub</a>
@@ -71,10 +72,10 @@
   <div class="home-only">
     <section class="film" id="how" aria-label="Replore at work">
       <figure class="tour" id="tour">
-        <p class="tour-line" id="tourLine" aria-hidden="true">Say what you want to build</p>
-        <video id="tourVid" muted playsinline loop preload="none" width="1680" height="848" poster="tour.webp" aria-label="A silent walkthrough of 33 seconds that repeats. An idea is typed into the search, Leo picks a repo and reads its licence, a login library is added, and the finished prompt goes to Claude. Then the setup guides and website templates."><source src="tour.mp4" type="video/mp4"></video>
-        <div class="tour-leo" id="heroLeo" aria-hidden="true"><img class="turn" src="leo/hello.webp" alt="" width="448" height="684" fetchpriority="high"></div>
-        <button type="button" id="tourBtn" class="btn btn-light">Watch it work</button>
+        <p class="tour-line" id="tourLine" aria-hidden="true">Leo finds free code that fits</p>
+        <div class="tour-cut"><video id="tourVid" muted playsinline loop preload="none" width="1980" height="762" poster="tour.webp" aria-label="A silent walkthrough of 30 seconds that repeats. For the idea in the search bar, Leo picks a GitHub repo and reads its licence, a login library is added, and the finished prompt goes to Claude. Then a setup guide, website templates, and the next idea is typed."></video>
+          <div class="tour-leo" id="heroLeo" aria-hidden="true"><img class="turn" src="leo/hello.webp" alt="" width="448" height="684" fetchpriority="high"></div></div>
+        <button type="button" id="tourBtn" class="btn">Watch it work</button>
       </figure>
     </section>
 
@@ -85,7 +86,7 @@
           <h3><i>1</i>You say it in a sentence</h3>
           <p class="say">&ldquo;an <mark>invoicing</mark> app with <mark>Stripe&nbsp;payments</mark> and <mark>login</mark>&rdquo;</p>
           <p>Leo hears three parts and searches GitHub for each one.</p>
-          <img src="leo/search.webp" alt="Leo the scout looking through a magnifying glass" width="427" height="681" loading="lazy" decoding="async">
+          <ul class="heard" aria-label="GitHub repos found for each part"><li><b>Invoicing</b><span>24 GitHub repos</span></li><li><b>Stripe payments</b><span>20 GitHub repos</span></li><li><b>Login</b><span>15 GitHub repos</span></li></ul>
         </article>
         <article class="bd bd-check">
           <h3><i>2</i>Leo reads the licences for you</h3>
@@ -111,26 +112,25 @@
             <p>One tap opens Claude or ChatGPT with this prompt filled in, or copies it for Gemini and anything else. It asks five questions, shows you the screens, then writes a build plan.</p>
             <button type="button" class="btn btn-light" data-focus-search>Try it with your idea</button></div>
           <div class="bp-p" aria-label="Start of the prompt Replore writes"><p>I'm building: an invoicing app with Stripe payments and login</p><p>Write a product requirements document (PRD) for it, built on these open-source GitHub repos.</p><p class="hl">1. pigontech/inkvoice</p><p>Before you write anything: ask me 5 short questions that would most improve this plan.</p></div>
-          <img src="leo/handoff.webp" alt="Leo holding out his satchel" width="342" height="679" loading="lazy" decoding="async">
         </article>
       </div>
       <p class="fine">Real results for that sentence, checked 24 December 2026. The prompt is shortened.</p>
     </section>
 
     <section class="trend" id="trending" aria-labelledby="trH">
-      <div class="trend-h"><div><h2 id="trH">No idea yet? Start from a repo</h2><p id="trendNote" class="mut"></p></div>
+      <div class="trend-h"><div><h2 id="trH">No idea yet? Start from a GitHub repo</h2><p id="trendNote" class="mut"></p></div>
         <div class="tb-tabs" role="tablist" aria-label="Trending lists">
           <button type="button" role="tab" class="tb-tab on" data-k="rising" aria-selected="true" aria-controls="trendPanel">New this month</button>
           <button type="button" role="tab" class="tb-tab" data-k="stars" aria-selected="false" tabindex="-1" aria-controls="trendPanel">Most stars</button>
           <button type="button" role="tab" class="tb-tab" data-k="forks" aria-selected="false" tabindex="-1" aria-controls="trendPanel">Most forks</button>
         </div></div>
-      <div role="tabpanel" id="trendPanel" aria-label="Trending repos"><ol id="trendList" class="tr-list" aria-busy="true"><li class="tr-sk"></li><li class="tr-sk"></li><li class="tr-sk"></li><li class="tr-sk"></li><li class="tr-sk"></li><li class="tr-sk"></li></ol></div>
+      <div role="tabpanel" id="trendPanel" aria-label="Trending GitHub repos"><ol id="trendList" class="tr-list" aria-busy="true"><li class="tr-sk"></li><li class="tr-sk"></li><li class="tr-sk"></li><li class="tr-sk"></li><li class="tr-sk"></li><li class="tr-sk"></li></ol></div>
       <button type="button" class="link-btn" id="trendHome">See the whole list</button>
     </section>
 
     <section class="tools" aria-labelledby="toolsH">
       <div class="tools-t"><h2 id="toolsH">Already in Claude Code or Cursor?</h2>
-        <p>Ask for repos without leaving your editor. There your AI writes the searches and reads a whole plan, feature by feature. Free and open source.</p>
+        <p>Ask for GitHub repos without leaving your editor. There your AI writes the searches and reads a whole plan, feature by feature. Free and open source.</p>
         <div class="agents" role="group" aria-label="Set up Replore in">
           <button type="button" data-agent="cc">Claude Code</button><button type="button" data-agent="codex">Codex</button><button type="button" data-agent="cursor">Cursor</button><button type="button" data-agent="gemini">Gemini CLI</button><button type="button" data-agent="copilot">VS Code Copilot</button><button type="button" data-agent="windsurf">Windsurf</button><button type="button" data-agent="cline">Cline</button><button type="button" data-agent="mcp">Any MCP agent</button>
         </div></div>
@@ -139,8 +139,8 @@
     </section>
 
     <section class="launch" aria-labelledby="laH">
-      <img class="turn" src="leo/walk.webp" alt="Leo walking with a lantern" width="488" height="688" loading="lazy" decoding="async">
-      <div><h2 id="laH">Built it? Leo helps you launch</h2>
+      <h2 id="laH">Built it? Leo helps you launch</h2>
+      <div>
         <p>Tell him what you made. He suggests a host, database, sign-in and payments, then gives you the checks for before and after launch.</p>
         <div class="acts"><button type="button" class="btn" id="launchBtn">Plan my launch</button><button type="button" class="link-btn" id="vbPre">Checks before launch</button><button type="button" class="link-btn" id="vbPost">Checks after launch</button></div></div>
     </section>
@@ -155,8 +155,8 @@
       <h2 id="faqH">Good to know</h2>
       <div>
       <details><summary>Does Replore build my app?</summary><p>No. It finds the code to start from and writes the prompt. Your own AI writes the plan, and you build with your coding tool.</p></details>
-      <details><summary>Can I really sell what I build?</summary><p>If the line says &ldquo;Free for commercial use&rdquo;, that repo's licence allows it. Read the licence before you ship: this is a plain summary, not legal advice.</p></details>
-      <details><summary>How does Leo choose?</summary><p>He ranks by how well a repo matches your words, how many people use it and how freely you can use it. <span class="rag-only" hidden>He also ranks by meaning, so &ldquo;voice notes&rdquo; finds &ldquo;speech-to-text&rdquo;.</span> <a href="/evals">See how ranking is tested</a>.</p></details>
+      <details><summary>Can I really sell what I build?</summary><p>If the line says &ldquo;Free for commercial use&rdquo;, that GitHub repo's licence allows it. Read the licence before you ship: this is a plain summary, not legal advice.</p></details>
+      <details><summary>How does Leo choose?</summary><p>He ranks by how well a GitHub repo matches your words, how many people use it and how freely you can use it. <span class="rag-only" hidden>He also ranks by meaning, so &ldquo;voice notes&rdquo; finds &ldquo;speech-to-text&rdquo;.</span> <a href="/evals">See how ranking is tested</a>.</p></details>
       <details><summary>Do you keep what I type?</summary><p>Nothing you type is stored by us. Your last results stay in your own browser. <button type="button" class="link-btn" data-open="privacyModal">Read the privacy notice</button></p></details>
       </div>
     </section>
@@ -165,7 +165,7 @@
 
 <footer class="foot">
   <div class="foot-in">
-    <p class="foot-b"><img class="mark" src="leo/icon.webp" alt="" width="44" height="41"><b>Replore</b><span class="brand-tag">The repo scout for vibe coders</span></p>
+    <p class="foot-b"><img class="mark" src="leo/icon.webp" alt="" width="44" height="41"><b>Replore</b><span class="brand-tag">The GitHub repo scout for vibe coders</span></p>
     <nav aria-label="More">
       <a href="/templates/">Templates</a>
       <a href="/guides">Setup guides</a>
@@ -180,8 +180,7 @@
 </footer>
 
 <div id="prdBar" class="bag" role="region" aria-label="Your build plan" hidden>
-  <img id="bagLeo" src="leo/packing.webp" alt="" width="443" height="680" decoding="async">
-  <div class="bag-in"><b id="prdCount">0 repos in your plan</b><ul id="bagList"></ul><span id="bagNote" role="status"></span></div>
+  <div class="bag-in"><b id="prdCount">0 GitHub repos in your plan</b><ul id="bagList"></ul><span id="bagNote" role="status"></span></div>
   <div class="bag-go">
     <span class="bag-k">Get the build plan in</span>
     <a id="bagClaude" class="btn btn-light" href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>
@@ -203,7 +202,7 @@
 <input id="like" type="hidden">
 <div class="modal" id="launchModal"><div class="sheet ln-sheet">
   <button class="x" data-close aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
-  <div class="ln-head"><img class="turn" src="leo/walk.webp" alt="" width="488" height="688" decoding="async">
+  <div class="ln-head">
     <div><h2 id="lnTitle">Launch it <em>with Leo</em></h2>
     <p class="mut" id="lnSay">Answer a few taps and I’ll plan where it lives: host, domain, database, sign-in, payments and cost.</p></div></div>
   <div class="ln-cols"><div id="lnQs"></div><aside class="ln-plan" id="lnPlan" aria-live="polite"></aside></div>
@@ -212,7 +211,7 @@
 <div class="modal" id="prdModal"><div class="sheet">
   <button class="x" data-close aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
   <h2 id="prdTitle">Get your build plan</h2>
-  <p class="mut" id="prdIntro">Replore doesn't write the plan. Your <b>own</b> AI does. This prompt carries your idea and the repos you picked: it asks you 5 short questions, shows you the main screens, then writes a build plan your coding tool can follow.</p>
+  <p class="mut" id="prdIntro">Replore doesn't write the plan. Your <b>own</b> AI does. This prompt carries your idea and the GitHub repos you picked: it asks you 5 short questions, shows you the main screens, then writes a build plan your coding tool can follow.</p>
   <div class="prd-incl" id="prdIncl" hidden>
     <span class="prd-incl-k">Also put in the plan</span>
     <label><input type="checkbox" id="prdInLaunch"> Launch stack</label>
@@ -221,7 +220,7 @@
     <span class="prd-incl-hint" id="prdInclHint"></span> <button type="button" class="link-btn" data-launch="">Open the launch planner</button>
   </div>
   <div class="prd-prompt">
-    <pre class="cmd" id="prdPrompt" tabindex="0" role="region" aria-label="The prompt" data-copy-ready="1" style="margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;padding-right:46px"></pre>
+    <pre class="cmd" id="prdPrompt" tabindex="0" role="region" aria-label="The prompt" data-copy-ready="1" style="margin:0;max-height:240px;overflow:auto;white-space:pre-wrap"></pre>
     <button id="prdCopy" class="copy" title="Copy prompt" aria-label="Copy prompt"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V3.9c0-.8-.6-1.4-1.4-1.4H3.9c-.8 0-1.4.6-1.4 1.4v5.2c0 .8.6 1.4 1.4 1.4h1.6"/></svg></button>
   </div>
   <div class="prd-alt">
@@ -232,7 +231,7 @@
   <p id="prdGemNote" class="mut" style="margin-top:8px;text-align:center" hidden>Prompt copied. Paste it into Gemini (it has no pre-fill link).</p>
   <p id="prdLong" class="mut" hidden><b>Long plan:</b> each button copies the prompt first, then opens
     the assistant. Paste it there.</p>
-  <p id="prdMany" class="mut" hidden><b>Plans work best with 10 or fewer repos.</b> You picked
+  <p id="prdMany" class="mut" hidden><b>Plans work best with 10 or fewer GitHub repos.</b> You picked
     <span id="prdManyN"></span>. Untick the weakest few for a sharper plan.</p>
   <p class="mut"><b>Open in Claude</b> opens a new chat on your own claude.ai account
     with the prompt ready to send. (If it doesn't pre-fill, tap the copy icon and paste.)
@@ -266,28 +265,28 @@
 <div class="modal" id="pluginModal"><div class="sheet ag-sheet">
   <button class="x" data-close aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
   <h2>Use Replore inside your coding tool</h2>
-  <p class="mut">Your own AI writes the searches, judges every result and shows every repo that fits, not just this
+  <p class="mut">Your own AI writes the searches, judges every result and shows every GitHub repo that fits, not just this
     page's list. Free and open source. Pick your agent:</p>
   <div class="ag-grid" id="agGrid">
     <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Claude Code</b><span>Plugin · 2 steps</span></div><button type="button" class="ag-get main" data-ag="cc" aria-label="Get Replore for Claude Code">Get</button></div><span class="ag-best">Best results</span><p>The full plugin: your AI writes the searches, judges every result and reads a whole PRD feature by feature.</p></article>
     <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Codex</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="codex" aria-label="Get Replore for Codex">Get</button></div><p>Connect Replore through MCP, or just open the cloned folder: Codex reads AGENTS.md on its own.</p></article>
-    <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Cursor</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="cursor" aria-label="Get Replore for Cursor">Get</button></div><p>Add Replore to Cursor&#x27;s MCP settings, then ask for repos in the chat.</p></article>
-    <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Gemini CLI</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="gemini" aria-label="Get Replore for Gemini CLI">Get</button></div><p>Add Replore as an MCP server, then ask Gemini for repos that fit your idea.</p></article>
+    <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Cursor</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="cursor" aria-label="Get Replore for Cursor">Get</button></div><p>Add Replore to Cursor&#x27;s MCP settings, then ask for GitHub repos in the chat.</p></article>
+    <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Gemini CLI</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="gemini" aria-label="Get Replore for Gemini CLI">Get</button></div><p>Add Replore as an MCP server, then ask Gemini for GitHub repos that fit your idea.</p></article>
     <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>VS Code Copilot</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="copilot" aria-label="Get Replore for VS Code Copilot">Get</button></div><p>Add Replore to Copilot&#x27;s MCP servers. Copilot also reads AGENTS.md in the folder.</p></article>
-    <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Windsurf</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="windsurf" aria-label="Get Replore for Windsurf">Get</button></div><p>Add Replore to Windsurf&#x27;s MCP settings, then ask for repos in the chat.</p></article>
-    <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Cline</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="cline" aria-label="Get Replore for Cline">Get</button></div><p>Add Replore in Cline&#x27;s MCP servers panel, then ask for repos for your project.</p></article>
+    <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Windsurf</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="windsurf" aria-label="Get Replore for Windsurf">Get</button></div><p>Add Replore to Windsurf&#x27;s MCP settings, then ask for GitHub repos in the chat.</p></article>
+    <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Cline</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="cline" aria-label="Get Replore for Cline">Get</button></div><p>Add Replore in Cline&#x27;s MCP servers panel, then ask for GitHub repos for your project.</p></article>
     <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>Any MCP agent</b><span>MCP · 3 steps</span></div><button type="button" class="ag-get" data-ag="mcp" aria-label="Get Replore for Any MCP agent">Get</button></div><p>Command python3, argument scripts/mcp_server.py. Works anywhere MCP (Model Context Protocol) does.</p></article>
     <article class="ag-card"><div class="ag-top"><div class="ag-nm"><b>No MCP</b><span>AGENTS.md · 2 steps</span></div><button type="button" class="ag-get" data-ag="agents" aria-label="Get Replore for No MCP">Get</button></div><p>Open the cloned folder and say &quot;follow AGENTS.md&quot;. Your agent runs Replore&#x27;s search (scripts/scout.py) itself.</p></article>
   </div>
   <section class="ag-detail" id="ag-cc" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Claude Code</b><span>Plugin · 2 steps</span></div></div><ol class="ag-steps"><li><b>Get Claude Code</b><span>A free AI coding assistant for your terminal: <a href="https://claude.com/claude-code" target="_blank" rel="noopener">claude.com/claude-code</a>. Check Python 3.11+ with <code>python3 --version</code> (Windows: python.org, tick <i>"Add python.exe to PATH"</i>; Mac: <code>brew install python</code>).</span></li><li><b>Add the plugin</b><span>Type <code>claude</code> in any folder, then paste:</span><div class="ag-cmd"><pre class="cmd">/plugin marketplace add chittychat-studio/replore
-/plugin install replore@replore</pre></div></li><li><b>Find repos</b><div class="ag-cmd"><pre class="cmd">/replore:find a diet app for iPhone, starting from scratch</pre></div></li></ol></section>
-  <section class="ag-detail" id="ag-codex" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Codex</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Codex's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Codex. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for repos</b><span>Say <i>"find repos for a diet app for iPhone"</i>. Codex calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
-  <section class="ag-detail" id="ag-cursor" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Cursor</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Cursor's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Cursor. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for repos</b><span>Say <i>"find repos for a diet app for iPhone"</i>. Cursor calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
-  <section class="ag-detail" id="ag-gemini" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Gemini CLI</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Gemini CLI's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Gemini CLI. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for repos</b><span>Say <i>"find repos for a diet app for iPhone"</i>. Gemini CLI calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
-  <section class="ag-detail" id="ag-copilot" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>VS Code Copilot</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to VS Code Copilot's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart VS Code Copilot. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for repos</b><span>Say <i>"find repos for a diet app for iPhone"</i>. VS Code Copilot calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
-  <section class="ag-detail" id="ag-windsurf" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Windsurf</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Windsurf's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Windsurf. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for repos</b><span>Say <i>"find repos for a diet app for iPhone"</i>. Windsurf calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
-  <section class="ag-detail" id="ag-cline" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Cline</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Cline's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Cline. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for repos</b><span>Say <i>"find repos for a diet app for iPhone"</i>. Cline calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
-  <section class="ag-detail" id="ag-mcp" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Any MCP agent</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Any MCP agent's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Any MCP agent. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for repos</b><span>Say <i>"find repos for a diet app for iPhone"</i>. Any MCP agent calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
+/plugin install replore@replore</pre></div></li><li><b>Find GitHub repos</b><div class="ag-cmd"><pre class="cmd">/replore:find a diet app for iPhone, starting from scratch</pre></div></li></ol></section>
+  <section class="ag-detail" id="ag-codex" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Codex</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Codex's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Codex. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for GitHub repos</b><span>Say <i>"find GitHub repos for a diet app for iPhone"</i>. Codex calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
+  <section class="ag-detail" id="ag-cursor" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Cursor</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Cursor's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Cursor. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for GitHub repos</b><span>Say <i>"find GitHub repos for a diet app for iPhone"</i>. Cursor calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
+  <section class="ag-detail" id="ag-gemini" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Gemini CLI</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Gemini CLI's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Gemini CLI. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for GitHub repos</b><span>Say <i>"find GitHub repos for a diet app for iPhone"</i>. Gemini CLI calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
+  <section class="ag-detail" id="ag-copilot" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>VS Code Copilot</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to VS Code Copilot's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart VS Code Copilot. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for GitHub repos</b><span>Say <i>"find GitHub repos for a diet app for iPhone"</i>. VS Code Copilot calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
+  <section class="ag-detail" id="ag-windsurf" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Windsurf</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Windsurf's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Windsurf. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for GitHub repos</b><span>Say <i>"find GitHub repos for a diet app for iPhone"</i>. Windsurf calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
+  <section class="ag-detail" id="ag-cline" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Cline</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Cline's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Cline. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for GitHub repos</b><span>Say <i>"find GitHub repos for a diet app for iPhone"</i>. Cline calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
+  <section class="ag-detail" id="ag-mcp" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>Any MCP agent</b><span>MCP · 3 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Needs Python 3.11+ and git (or on GitHub click <i>Code</i>, then <i>Download ZIP</i>). On Windows type <code>python</code> wherever it says <code>python3</code>. Then <code>cd replore</code> and run <code>pwd</code> (Windows: <code>cd</code>): that prints the full path you need next.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Add it to Any MCP agent's MCP settings</b><span>Command <code>python3</code>, argument <code>&lt;that path&gt;/scripts/mcp_server.py</code>. Add the <code>replore</code> entry inside the existing list; don't replace the file. Then restart Any MCP agent. The exact file and snippet for each agent are in the <a href="https://github.com/chittychat-studio/replore#use-in-any-other-ai-agent" target="_blank" rel="noopener">README</a>.</span></li><li><b>Ask for GitHub repos</b><span>Say <i>"find GitHub repos for a diet app for iPhone"</i>. Any MCP agent calls Replore's <code>find_repos</code> tool and shows the comparison table.</span></li></ol></section>
   <section class="ag-detail" id="ag-agents" hidden><button type="button" class="ag-back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>All agents</button><div class="ag-dh"><div class="ag-nm"><b>No MCP</b><span>AGENTS.md · 2 steps</span></div></div><ol class="ag-steps"><li><b>Get Replore</b><span>Clone it, or on GitHub click <i>Code</i>, then <i>Download ZIP</i> and unzip.</span><div class="ag-cmd"><pre class="cmd">git clone https://github.com/chittychat-studio/replore</pre></div></li><li><b>Open the folder in your agent</b><span>Codex, Cursor, Copilot, Cline and Windsurf read <code>AGENTS.md</code> automatically; with any other agent say <i>"follow AGENTS.md"</i>. It then runs <code>scripts/scout.py</code> itself.</span></li></ol></section>
   <p class="mut">Stuck? Full guide:
     <a href="https://github.com/chittychat-studio/replore" target="_blank" rel="noopener">github.com/chittychat-studio/replore</a>.</p>
@@ -295,7 +294,7 @@
 
 <div class="modal" id="fbModal"><div class="sheet fb-sheet">
   <button class="x" data-close aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
-  <div class="fb-leo"><img src="leo/wave.webp" alt="" width="417" height="683" decoding="async">
+  <div class="fb-head">
     <div><h2>Tell Leo</h2>
     <p class="mut">Hi, it's Leo! Found a bug, or want something new? Tell me and I'll pass it straight to the Cardzo
       team (hello@cardzo.co.in).</p></div></div>
@@ -324,8 +323,8 @@
     with Cloudflare Web Analytics, without cookies (see below).</p>
   <ul class="guide">
     <li><b>Your search words</b> go from your browser straight to <b>GitHub</b> (with your IP address) to run the search.</li>
-    <li><b>To sort repos by fit</b>, your search words and the list of repos found go through our relevance check (our only
-      server code) to an AI provider (<b>Cloudflare Workers AI</b>, or <b>Groq</b> when that is unavailable or over its daily limit, or <b>Mistral AI</b> only if we switch it on), which judges which repos fit.
+    <li><b>To sort GitHub repos by fit</b>, your search words and the list of GitHub repos found go through our relevance check (our only
+      server code) to an AI provider (<b>Cloudflare Workers AI</b>, or <b>Groq</b> when that is unavailable or over its daily limit, or <b>Mistral AI</b> only if we switch it on), which judges which GitHub repos fit.
       We don't store or log them; each provider handles them under its own terms
       (<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>,
       <a href="https://groq.com/privacy-policy/" target="_blank" rel="noopener">Groq</a>). If a check fails we record only the
@@ -334,13 +333,13 @@
       you ran today (5 a day; answers served from the cache are free). It keeps only that number, under a salted one-way
       fingerprint of your IP address (an IPv6 address by its /64 prefix), never the address itself, and deletes every count at 00:00 UTC.</li>
     <li><b>Meaning-based search</b> (only when switched on): the same check asks an AI model what your words mean and looks
-      them up in an index of public repo names and descriptions (Cloudflare Vectorize). Every repo found that way is checked
+      them up in an index of public GitHub repo names and descriptions (Cloudflare Vectorize). Every GitHub repo found that way is checked
       live on GitHub before you see it.</li>
-    <li><b>Where repo data comes from:</b> the GitHub API. Replore is not affiliated with or endorsed by GitHub. GitHub® is a trademark of GitHub, Inc.</li>
+    <li><b>Where GitHub repo data comes from:</b> the GitHub API. Replore is not affiliated with or endorsed by GitHub. GitHub® is a trademark of GitHub, Inc.</li>
     <li><b>Saved for an hour:</b> your browser keeps your last 10 searches and their results on this device for one hour,
       so repeating one is instant. They never leave your device; the next search after an hour runs fresh. For identical
       searches, our relevance check also reuses the AI's answer for an hour; it keeps only a fingerprint of the search and which
-      repos don't fit, never your words.</li>
+      GitHub repos don't fit, never your words.</li>
     <li><b>Bot check:</b> Cloudflare Turnstile is on: your browser loads it from Cloudflare when you search, and
       it checks that you're a person before the AI check runs. It usually needs no click. Cloudflare handles it under the
       same <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">privacy policy</a>.</li>
@@ -361,9 +360,9 @@
     <li><b>Open in Claude</b> or <b>Open in ChatGPT</b> sends the build-plan prompt to your own claude.ai or chatgpt.com
       account, only when you click it. <b>Open in Gemini</b> copies it and opens gemini.google.com; you paste it.</li>
     <li><b>Look inside</b> links in a card's Details (Diagram, Wiki, Code, and Also: Digest, Edit) open gitdiagram.com, gitingest.com, deepwiki.com, github1s.com or
-      github.dev at the repo's public name, only when you click one; your searches are never sent.</li>
-    <li><b>Safe to build on?</b> on a card, only when you open it: your browser asks GitHub's API about that repo, and our
-      trust check sends the repo's public name and language to OpenSSF Scorecard and Google's deps.dev (vulnerability data
+      github.dev at the GitHub repo's public name, only when you click one; your searches are never sent.</li>
+    <li><b>Safe to build on?</b> on a card, only when you open it: your browser asks GitHub's API about that GitHub repo, and our
+      trust check sends the GitHub repo's public name and language to OpenSSF Scorecard and Google's deps.dev (vulnerability data
       from OSV.dev), without your IP address or your searches.</li>
     <li><b>Feedback</b> you send (title, type, message, and your email only if you add it) goes through
       <b>Web3Forms</b> (<code>api.web3forms.com</code>), an email-forwarding service, to hello@cardzo.co.in. Nothing is
@@ -379,15 +378,15 @@
 <div class="modal" id="aboutModal"><div class="sheet">
   <button class="x" data-close aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
   <h2>About the results</h2>
-  <p class="mut">Results are ranked by <b>fit</b>: how well a repo matches your words, how popular it is (stars)
+  <p class="mut">Results are ranked by <b>fit</b>: how well a GitHub repo matches your words, how popular it is (stars)
     and how freely you can use its licence. So the top pick is relevant, popular and free to use, not just the
     most-starred.</p>
   <p class="mut"><b>How Leo searches:</b> he splits what you describe into separate needs and
-    searches GitHub for each, specific needs first. An AI check then reads the top 30 and moves repos that don't fit to
+    searches GitHub for each, specific needs first. An AI check then reads the top 30 and moves GitHub repos that don't fit to
     the end, under "Less likely to fit". If the check is unavailable you get the keyword results unchanged. A search
     you repeat within an hour comes back instantly from your own browser.</p>
-  <p class="mut"><b>Leo's starting point:</b> the best-ranked repo for the main part of your idea that is free for commercial use and holds real code. It starts in your plan, and you can remove it.</p>
-  <p class="mut"><b>On each repo:</b> when the code last changed, the licence in plain words
+  <p class="mut"><b>Leo's starting point:</b> the best-ranked GitHub repo for the main part of your idea that is free for commercial use and holds real code. It starts in your plan, and you can remove it.</p>
+  <p class="mut"><b>On each GitHub repo:</b> when the code last changed, the licence in plain words
     (free for commercial use or not), stars, the language and whether it's a starter template. The part buttons, the filters
     and the sort menu only narrow and reorder what was found; they never search again. <b>Look inside</b> shows why it
     fits, Diagram, Wiki and Code to look inside, and <i>Is it safe to build on?</i> (OpenSSF Scorecard, known
@@ -397,12 +396,12 @@
   <p class="mut"><b>Limits:</b> results are GitHub search matches, not a scan of every
     repository. Stars measure popularity, not quality, and can be bought. The licence verdict comes from the licence
     only: a plain summary, not legal advice. Some projects also sell a paid hosted version or add-ons.</p>
-  <p class="mut rag-only" hidden><b>Hybrid search:</b> repos are ranked by your words and by what you mean, so "voice notes" also finds "speech-to-text". Repos our index finds that the word search missed are checked on GitHub before you see them.</p>
+  <p class="mut rag-only" hidden><b>Hybrid search:</b> GitHub repos are ranked by your words and by what you mean, so "voice notes" also finds "speech-to-text". GitHub repos our index finds that the word search missed are checked on GitHub before you see them.</p>
 </div></div>
 
 <script src="vendor/lenis-1.3.26/lenis.min.js" defer></script>
 <script src="vendor/motion-14.1.0/motion.js" defer></script>
-<script src="app.js?v=a72b5f995b" defer></script>
-<script src="homepage.js?v=d3af159e31" defer></script>
+<script src="app.js?v=f1d4341813" defer></script>
+<script src="homepage.js?v=6d28b2b631" defer></script>
 </body>
 </html>
