@@ -10,6 +10,8 @@
   Flow (Nano Banana 2.1) by the owner's account, cut out from green, cropped and converted to WebP on 2026-12-24. The
   sources are in video/explainer/assets/scout/cut/ and the prompts in video/explainer/ART_PROMPTS.md. Google's SynthID
   watermark is embedded.
+- web/leo/hello.webm and hello.webp (Leo waving, then lifting the magnifying glass) and web/leo/icon.webp, web/favicon.svg and
+  .claude-plugin/icon.png (his head): cut on 2026-12-24 from the same October 2026 set (`cut/wave.webm`, `cut/handoff.png`).
 - video/explainer/assets/audio/vo*.mp3: tour voiceover, ElevenLabs (eleven_multilingual_v2, speed 0.9), generated
   2026-10-24 from the script in video/explainer/VOICEOVER.md.
 ## Router algorithms (SPEC RS95), ported to JavaScript in `router/src/`

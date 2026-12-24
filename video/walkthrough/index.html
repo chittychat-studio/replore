@@ -2,39 +2,26 @@
 <html lang="en" data-resolution="landscape">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=1920, height=1080" />
+<meta name="viewport" content="width=1680, height=848" />
 <title>Replore walkthrough</title>
-<!-- 36 s, made to play muted on the home page. One idea from sentence to plan, on real captures of the site (24 Dec 2026).
+<!-- 33 s loop, made to play muted on the home page. Only the product window: the page itself draws the lines around it.
      Screens are stills at 2x from the real page; only the camera and the pointer are added. Times are in SPEC.md. -->
 <style>
   @font-face { font-family: "Gabarito"; font-weight: 400 900; src: url("assets/fonts/gabarito-latin.woff2") format("woff2"); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #cfdfe9; }
-  #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #cfdfe9; color: #06202b; font-family: "Gabarito", sans-serif; }
-  .title { position: absolute; left: 120px; top: 70px; width: 1680px; font-size: 104px; font-weight: 800; line-height: 1; letter-spacing: -.035em; white-space: nowrap; opacity: 0; }
-  #win { position: absolute; left: 120px; top: 232px; width: 1680px; height: 848px; overflow: hidden; border-radius: 34px 34px 0 0; background: #fff; box-shadow: 0 26px 70px rgba(6,32,43,.2); }
+  html, body { width: 1680px; height: 848px; overflow: hidden; background: #cfdfe9; }
+  #root { position: relative; width: 1680px; height: 848px; overflow: hidden; background: #cfdfe9; color: #06202b; font-family: "Gabarito", sans-serif; }
+  #win { position: absolute; inset: 0; overflow: hidden; background: #cfdfe9; }
   .page { position: absolute; left: 0; top: 0; width: 1440px; height: 1080px; transform-origin: 0 0; opacity: 0; }
   .page img { position: absolute; left: 0; top: 0; width: 1440px; height: 1080px; }
-  .page img.type { left: 134px; top: 542px; width: 726px; height: 86px; }
+  .page img.type { left: 134px; top: 448px; width: 754px; height: 86px; }
   #wall { position: absolute; left: 0; top: 0; width: 1680px; height: 900px; opacity: 0; background: #edf3f7; }
   .tpl { position: absolute; width: 516px; height: 322px; border-radius: 20px; opacity: 0; }
   #ptr { position: absolute; left: 0; top: 0; width: 60px; height: 60px; opacity: 0; transform-origin: 8px 6px; }
-  #end { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; background: #cfdfe9; }
-  #end h1 { position: absolute; left: 150px; top: 270px; font-size: 172px; font-weight: 800; line-height: .92; letter-spacing: -.04em; }
-  #end p { position: absolute; left: 156px; top: 640px; font-size: 52px; font-weight: 500; letter-spacing: -.01em; }
-  #end b { position: absolute; left: 156px; top: 740px; font-size: 52px; font-weight: 700; }
-  #leo { position: absolute; right: 130px; bottom: 0; height: 940px; opacity: 0; }
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="36" data-width="1920" data-height="1080" data-no-timeline>
-  <div class="title" id="t1">Say what you want to build</div>
-  <div class="title" id="t2">Leo finds free code that fits</div>
-  <div class="title" id="t3">He reads the licence for you</div>
-  <div class="title" id="t4">Fill in the parts you still need</div>
-  <div class="title" id="t5">Send the plan to your own AI</div>
-  <div class="title" id="t6">Set it up with free guides</div>
-  <div class="title" id="t7">Or start from a finished design</div>
+<div id="root" data-composition-id="main" data-start="0" data-duration="33" data-width="1680" data-height="848" data-no-timeline>
   <div id="win">
     <div class="page" id="p1"><img src="assets/ui/home.jpg" alt=""><span id="typing"></span></div>
     <div class="page" id="p2"><img src="assets/ui/results.jpg" alt=""></div>
@@ -45,7 +32,6 @@
     <div id="wall"></div>
     <svg id="ptr" viewBox="0 0 24 24"><path d="M3.2 2.4 19.6 12l-7.2 1.7-3.6 6.6z" fill="#06202b" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg>
   </div>
-  <div id="end"><h1>Find it before<br>you build it.</h1><p>Free and open source</p><b>replore.cardzo.co.in</b><img id="leo" src="assets/ui/wave.webp" alt=""></div>
 </div>
 <script src="assets/film.js"></script>
 <script src="assets/walkthrough.js"></script>

@@ -10,16 +10,17 @@
   html,body{width:100vw;height:100vh;overflow:hidden}
   body{position:relative;background:#cfdfe9;color:#06202b;font-family:"Gabarito",Arial,sans-serif}
   .brand{position:absolute;left:6vw;top:9vh;display:flex;align-items:center;gap:1.4vw;font-size:6.4vh;font-weight:700;letter-spacing:-.02em}
-  .brand svg{width:9vh;height:9vh}
+  .brand img.mark{position:static;width:11vh;height:auto}
   h1{position:absolute;left:6vw;top:29vh;font-weight:800;font-size:17.5vh;line-height:.93;letter-spacing:-.04em}
   p{position:absolute;left:6vw;top:71vh;width:54vw;font-size:4.9vh;line-height:1.34}
   img{position:absolute;right:5.5vw;bottom:0;height:88vh}
+  .leo{scale:-1 1}
 </style>
 </head>
 <body>
-  <div class="brand"><svg viewBox="0 0 32 32"><path d="M16 8V4.6" stroke="#06202b" stroke-width="2.6"/><circle cx="16" cy="3.4" r="2.6" fill="#06202b"/><rect x="2" y="7.5" width="28" height="22.5" rx="9" fill="#06202b"/><path d="M8.2 20.4a3.3 3.3 0 0 1 6 0M17.8 20.4a3.3 3.3 0 0 1 6 0" fill="none" stroke="#cfdfe9" stroke-width="2.7" stroke-linecap="round"/></svg>Replore</div>
-  <h1>Find it before<br>you build it.</h1>
+  <div class="brand"><img class="mark" src="../../web/leo/icon.webp" alt="">Replore</div>
+  <h1>Don’t reinvent<br>the wheel.</h1>
   <p>Describe your app. Get GitHub code you can reuse and a build plan for your AI.</p>
-  <img src="../../web/leo/wave.webp" alt="">
+  <img class="leo" src="../../web/leo/wave.webp" alt="">
 </body>
 </html>
