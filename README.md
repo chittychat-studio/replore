@@ -2,9 +2,9 @@
 
 <!-- mcp-name: io.github.chittychat-studio/replore -->
 
-![Replore: the repo scout for vibe coders. Find it before you build it.](docs/banner.png)
+![Replore: the repo scout for vibe coders. Don’t reinvent the wheel.](docs/banner.png)
 
-**The repo scout for vibe coders. Find it before you build it.**
+**The repo scout for vibe coders. Don’t reinvent the wheel.**
 
 A repo finder for your AI coding agent — a one-command plugin for **Claude Code**, and an MCP server for
 **Codex, Cursor, Gemini CLI, Copilot, Windsurf, Cline or any other agent** ([setup](#use-in-any-other-ai-agent)). Describe your project in plain words and get the open-source GitHub repos that

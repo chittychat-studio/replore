@@ -1768,6 +1768,8 @@ function syncClearQ(){ var x=document.getElementById("clearQ"); if(!x) return;
 // inner panels scroll natively. Nothing runs under reduced motion, and the page works the same if the file is missing.
 (function(){
   if(reducedMotion()||!window.Lenis) return;
-  try{ window.__lenis=new Lenis({autoRaf:true,lerp:0.12,wheelMultiplier:1,smoothWheel:true,allowNestedScroll:true,
-    prevent:function(n){ return !!(n&&n.closest&&n.closest(".modal,.rc-drawer,[data-lenis-prevent]")); }}); }catch(_){ window.__lenis=null; }
+  var fr=window.Motion&&window.Motion.frame;   // RS106: one clock. Motion's frame loop moves the page first, then everything tied to it
+  try{ var ln=window.__lenis=new Lenis({autoRaf:!fr,lerp:0.1,wheelMultiplier:1,smoothWheel:true,allowNestedScroll:true,
+    prevent:function(n){ return !!(n&&n.closest&&n.closest(".modal,.rc-drawer,[data-lenis-prevent]")); }});
+    if(fr) fr.update(function(d){ ln.raf(d.timestamp); },true); }catch(_){ window.__lenis=null; }
 })();

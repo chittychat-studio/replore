@@ -40,7 +40,7 @@ async function open(o){ const c=await browser.newContext({reducedMotion:'reduce'
   await p.goto(base); return p; }
 try{
   const page=await open({viewport:{width:1440,height:900}});
-  assert.equal(await page.locator('h1').innerText(),'Find it before you\u00a0build\u00a0it.');
+  assert.equal(await page.locator('h1').innerText(),'Don\u2019t reinvent the\u00a0wheel.');
   assert.equal(calls,0,'no GitHub search before the visitor asks or scrolls to the list');
   // one tap on an example is the search, and the answer is on the first screen
   await page.locator('#quickpicks .chip').first().click();

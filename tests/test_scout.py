@@ -766,7 +766,7 @@ def test_web_page_is_safe_static(monkeypatch):
     # RS28g: a long prompt never hides Claude/ChatGPT; they switch to copy-then-open
     assert 'linkMode(openLink, tooLong ? "https://claude.ai/new" : url, tooLong)' in html
     assert 'openLink.setAttribute("hidden"' not in html and 'gpt.setAttribute("hidden"' not in html
-    assert 'class="brand-tag"' in html and 'class="hero-pill"' not in html and "The repo scout for vibe coders" in html and "Find it before you build it" in html   # RS54 owner tagline
+    assert 'class="brand-tag"' in html and 'class="hero-pill"' not in html and "The repo scout for vibe coders" in html and "Don’t reinvent the wheel" in html   # RS54, RS106 owner taglines
     # RS34: the page does run an AI relevance check, so no copy may claim otherwise
     for stale in ("There is no AI in this page", "For AI-written searches, a relevance check", "runs a semantic relevance check"):
         assert stale not in html, stale
@@ -962,7 +962,7 @@ def test_rs103_look_and_story():
     css = (ROOT / "web" / "site.css").read_text(encoding="utf-8")
     fcss = (ROOT / "web" / "fonts.css").read_text(encoding="utf-8")
     assert re.findall(r"font-family: '([^']+)'", fcss) == ["Gabarito", "Gabarito", "JetBrains Mono", "JetBrains Mono"]
-    assert "<h1>Find it before" in index and index.count("<h1") == 1
+    assert "<h1>Don’t reinvent" in index and index.count("<h1") == 1
     order = [index.index(x) for x in ('class="hero"', 'id="out"', 'id="how"', 'id="trending"', 'class="tools"', 'class="launch"', 'class="price"', 'class="faq"', 'class="foot"')]
     assert order == sorted(order)
     assert "body.searching .home-only,body.has-results .home-only" in css   # the answer sits right under the search bar
@@ -971,7 +971,7 @@ def test_rs103_look_and_story():
     assert "radial-gradient" not in css and "text-shadow" not in css and "backdrop-filter" not in css
     assert "fetch(" not in home and "setInterval(" not in home and "prefers-reduced-motion" in home
     used = set(re.findall(r"leo/[a-z]+\.webp", index + js))
-    assert used == {"leo/%s.webp" % p for p in ("wave", "search", "packing", "handoff", "walk")} and all((ROOT / "web" / u).exists() for u in used)
+    assert used == {"leo/%s.webp" % p for p in ("icon", "hello", "wave", "search", "packing", "handoff", "walk")} and all((ROOT / "web" / u).exists() for u in used)
     # the worked example says when it was checked, and every home section keeps true, plain words
     assert "Real results for that sentence, checked" in index and "The prompt is shortened" in index
     assert "—" not in re.sub(r"<!--.*?-->", "", index[index.index("<body"):index.index('id="launchModal"')], flags=re.S)
@@ -1217,3 +1217,6 @@ def test_vendored_motion_libraries_are_pinned_licensed_and_hashed():
         assert b"eval(" not in data and b"new Function" not in data
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     assert "prefers-reduced-motion:reduce" in app and "new Lenis(" in app and "window.__lenis.stop()" in app and "M.inView(" in (ROOT / "web" / "homepage.js").read_text(encoding="utf-8")
+    # RS106: one frame clock for the page and everything tied to it, and springs without a bounce
+    home = (ROOT / "web" / "homepage.js").read_text(encoding="utf-8")
+    assert "fr.update(function(d){ ln.raf(d.timestamp); },true)" in app and 'type:"spring"' in home and "bounce:0" in home and "M.scroll(" in home
