@@ -8,3 +8,7 @@ __pycache__/
 references/
 
 playbooks/
+
+# HyperFrames working files
+.hyperframes/
+video/walkthrough/renders/

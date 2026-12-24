@@ -12,6 +12,7 @@ How to cut a release: README, Development (SPEC RS81).
   the vendored Firebase SDK are removed; `/pro` redirects to `/guides`.
 - The five setup guides that were for Pro only are open to everyone at `/guides`, with their text in `web/guides/`. Numbered
   steps now keep counting after a nested list (RS104).
+- A 36 second walkthrough on the home page shows one idea going from a sentence to a build plan (RS104).
 - The home page no longer states a daily search limit that was not switched on.
 - The plugin's meaning-ranking key is `REPLORE_PLUGIN_KEY`; `REPLORE_KEY` still works.
 

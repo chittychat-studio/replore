@@ -25,7 +25,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css?v=22e24b2270">
-<link rel="stylesheet" href="site.css?v=81008dd09e">
+<link rel="stylesheet" href="site.css?v=916f1afe2b">
 </head>
 <body class="home">
 <a class="skip" href="#q">Skip to search</a>
@@ -72,6 +72,10 @@
   <div class="home-only">
     <section class="how" id="how" aria-labelledby="howH">
       <h2 id="howH">One idea, start to finish</h2>
+      <figure class="tour" id="tour">
+        <video id="tourVid" muted playsinline preload="none" width="1280" height="720" poster="tour.webp" aria-label="A 36 second silent walkthrough. An idea is typed into the search, Leo picks a repo and reads its licence, a login library is added, and the finished prompt goes to Claude. Then the setup guides and website templates."><source src="tour.mp4" type="video/mp4"></video>
+        <button type="button" id="tourBtn" class="btn btn-light">Watch it work</button>
+      </figure>
       <div class="board">
         <article class="bd bd-ask">
           <h3><i>1</i>You say it in a sentence</h3>
@@ -395,6 +399,6 @@
 <script src="vendor/lenis-1.3.26/lenis.min.js" defer></script>
 <script src="vendor/motion-14.1.0/motion.js" defer></script>
 <script src="app.js?v=b955ea7b24" defer></script>
-<script src="homepage.js?v=2e2746581a" defer></script>
+<script src="homepage.js?v=61883f5a97" defer></script>
 </body>
 </html>

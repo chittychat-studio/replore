@@ -1437,6 +1437,11 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   says it once, in one short section that links to the code (MIT). `/pro` redirects to `/guides`.
   **Setup guides.** `/guides` holds the five guides that used to be paid, as step cards. The text is `web/guides/<id>.md`, in this repo; each
   link opens that file without JavaScript. Progress stays in the browser. Text is rendered with text nodes only.
+  **Walkthrough (owner 2026-12-24: "have a product walkthrough video also in the home page").** Under "One idea, start to finish" a
+  36 s silent film shows the real page doing the job from a typed idea to the plan in the visitor's AI, then the guides and the
+  templates. Every screen in it is a capture of the site with real GitHub results. It loads only near the screen, plays muted in view,
+  always has a Pause button, and never starts by itself under reduced motion or data saver. Source: `video/walkthrough/`; when the
+  pages it shows change, it is recaptured or taken down.
   **What stays.** The daily AI allowance (RS96) protects the shared free allowance; it is a cost limit, not a tier, and copy may
   state its number only while the router is bound. The router keeps two pools, free and paid overflow. The meaning route
   still needs the server key (RS34g), because it has no bot check.
