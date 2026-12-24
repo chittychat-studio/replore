@@ -2,13 +2,10 @@
 import json
 import re
 import struct
-import sys
 import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "ops"))
-import make_icon  # noqa: E402
 
 PLUGIN = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
 MARKET = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
@@ -37,18 +34,6 @@ def test_icon_is_a_512_square_png():
     raw = zlib.decompress(b"".join(b for k, b in chunks if k == b"IDAT"))
     assert len(raw) == 512 * (1 + 512 * 3)
     assert icon.stat().st_size < 256 * 1024   # directory: well under its per-file limits
-
-
-def test_icon_generator_is_stdlib_and_writes_valid_png():
-    src = (ROOT / "ops" / "make_icon.py").read_text(encoding="utf-8")
-    imports = set(re.findall(r"^\s*(?:import|from)\s+([a-zA-Z_]+)", src, re.M))
-    assert imports <= {"struct", "sys", "zlib", "pathlib"}, imports
-    tiny = make_icon.png_bytes(b"\x00" + b"\x10\x20\x30" * 2 + b"\x00" + b"\x10\x20\x30" * 2, size=2)
-    assert struct.unpack(">II", _png_chunks(tiny)[0][1][:8]) == (2, 2)
-    # the mark: ring colour on the ring, needle colour at the needle tip, background in the corner
-    assert make_icon._colour(16, 3.5) == make_icon.RING
-    assert make_icon._colour(20, 12.5) == make_icon.NEEDLE
-    assert make_icon._colour(1, 1) == make_icon.BG
 
 
 def test_listing_fields_and_marketplace_parity():

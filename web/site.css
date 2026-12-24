@@ -10,7 +10,9 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-html{background:var(--bg);-webkit-text-size-adjust:100%}
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--ease)}
+html{interpolate-size:allow-keywords;background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100svh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f);-webkit-font-smoothing:antialiased}
 main{flex:1 0 auto}
 h1,h2,h3,h4,p,ul,ol,dl,dd,pre{margin:0}
@@ -21,6 +23,7 @@ h3{font-size:clamp(21px,2.1vw,26px)}
 p{text-wrap:pretty}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 img,video{display:block;max-width:100%;height:auto}
+.turn{scale:-1 1}   /* Leo always looks at the words beside him: the pose is turned round where it faces away */
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 code,pre{font-family:var(--mono)}
@@ -54,7 +57,7 @@ mark{background:#bdd3e0;color:inherit;padding:.02em .28em .08em;border-radius:.3
 /* ---------- top ---------- */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px max(var(--pad),calc((100% - var(--w))/2));background:var(--mist)}
 .brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;font-size:25px;font-weight:700;letter-spacing:-.02em;text-decoration:none}
-.mark{flex:none;--eye:var(--mist)}.foot .mark{--eye:var(--ink)}
+.mark{flex:none;width:44px;height:auto}
 .nav{display:flex;align-items:center;gap:4px;margin-right:-14px}
 .nav-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:none;font-size:16.5px;font-weight:500;text-decoration:none;transition:background-color .18s}
 .nav-btn:hover{background:rgba(255,255,255,.55)}
@@ -63,9 +66,13 @@ mark{background:#bdd3e0;color:inherit;padding:.02em .28em .08em;border-radius:.3
 
 /* ---------- hero ---------- */
 .hero{background:var(--mist)}
-.hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,30vw,390px);grid-template-rows:1fr auto auto;column-gap:clamp(20px,4vw,56px);
-  max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:clamp(20px,4vh,48px) var(--pad) 0;min-height:min(680px,calc(100svh - 110px))}
-.hero-copy{align-self:end}
+.hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,29vw,370px);column-gap:clamp(20px,4vw,48px);
+  max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:clamp(20px,6.4vh,64px) var(--pad) 0}
+.hero-in>*{grid-column:1}
+/* the first screen arrives in reading order, then the film and Leo with it */
+.hero h1,.hero .sub,.hero .search,.hero .tries,.tour-line,.tour>video,.tour-leo{animation:arrive .9s var(--ease) both}
+.hero .sub{animation-delay:.07s}.hero .search{animation-delay:.14s}.hero .tries{animation-delay:.2s}.tour>video{animation-delay:.26s}.tour-leo{animation-delay:.34s}.tour-leo video{animation:none}
+@keyframes arrive{from{opacity:0;transform:translateY(28px)}}
 .hero h1{font-size:clamp(50px,8.1vw,108px);font-weight:800;line-height:.92;letter-spacing:-.04em}
 .sub{margin-top:clamp(16px,2.4vh,26px);max-width:33em;font-size:clamp(18px,1.6vw,21px);line-height:1.42}
 .search{margin-top:clamp(20px,3.4vh,34px);min-width:0}
@@ -79,20 +86,17 @@ mark{background:#bdd3e0;color:inherit;padding:.02em .28em .08em;border-radius:.3
 .go-btn:disabled{opacity:1;cursor:progress}
 .spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-.tries{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:14px 4px clamp(34px,7vh,72px) 24px;font-size:16.5px}
+.tries{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:14px 4px 0 24px;font-size:16.5px}
 .tries-l{font-weight:600}
 .quickpicks{display:contents}
 .chip,.opts{min-height:44px;padding:0;border:0;background:none;text-align:left;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .chip:hover,.opts:hover{text-decoration-thickness:2px}
 .opts{display:none;font-weight:600}
 body.searching .opts,body.has-results .opts{display:inline-block}
-.hero-leo{grid-column:2;grid-row:1/4;align-self:end;justify-self:center;width:100%;max-width:min(380px,43vh);overflow:hidden}
-.hero-leo img{width:100%;animation:up .9s .15s var(--ease) both}
-@keyframes up{from{transform:translateY(101%)}}
 
 /* ---------- searching and results: the story folds away, the bar stays ---------- */
 body.searching .home-only,body.has-results .home-only,
-body.searching .sub,body.has-results .sub,body.searching .hero-leo,body.has-results .hero-leo,
+body.searching .sub,body.has-results .sub,
 body.searching .tries-l,body.has-results .tries-l,body.searching .chip,body.has-results .chip{display:none}
 body.searching .hero-copy,body.has-results .hero-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 body.searching .hero,body.has-results .hero{position:sticky;top:0;z-index:30}
@@ -200,13 +204,15 @@ summary{cursor:pointer}
 
 /* ---------- the story ---------- */
 .home-only>section{max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:clamp(64px,9vw,116px) var(--pad) 0}
-.tour{position:relative;margin:clamp(24px,3.4vw,40px) 0 18px;border-radius:24px;overflow:hidden;background:var(--mist)}
-.tour video{width:100%;aspect-ratio:16/9;object-fit:cover}
-.tour .btn{position:absolute;right:16px;bottom:16px}
-.tour .btn-light{background:#fff;color:var(--ink)}
-.tour.on .btn{min-height:44px;padding:0 18px;font-size:16px;border-radius:14px}
-@media (max-width:640px){.tour .btn{right:10px;bottom:10px}.tour.on .btn{padding:0 14px;font-size:14px;min-height:40px}}
-.tour+.board{margin-top:0}
+/* the hero's colour runs on to the foot of the film: Leo stands on the product window, and the line beside him says what it shows */
+.home-only>.film{max-width:none;padding:clamp(20px,3.4vh,36px) var(--pad) 0;background:var(--mist);overflow-x:clip}
+.tour{container-type:inline-size;position:relative;max-width:var(--w);margin:0 auto;transform-origin:50% 100%}
+.tour-line{display:flex;align-items:flex-end;min-height:2.3em;margin-bottom:.62em;max-width:62%;font-size:clamp(23px,2.7vw,34px);font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.tour>video{width:100%;aspect-ratio:1680/848;object-fit:cover;border-radius:24px 24px 0 0;background:var(--mist);box-shadow:0 -1px 0 rgba(6,32,43,.07),0 18px 50px rgba(6,32,43,.17);clip-path:inset(-60px -60px 0)}
+.tour-leo{position:absolute;right:0;bottom:calc(848/1680*100cqw - 5px);width:min(33.5%,44vh);pointer-events:none}
+.tour-leo img{width:100%}
+.tour-leo video{position:absolute;inset:0;width:100%;height:100%}
+.tour .btn{position:absolute;right:20px;bottom:20px;min-height:44px;padding:0 18px;font-size:16px;background:#fff;color:var(--ink);box-shadow:0 0 0 1.5px var(--line)}
 .board{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin:clamp(24px,3.4vw,40px) 0 16px}
 .bd{position:relative;border-radius:26px;padding:clamp(24px,2.8vw,36px)}
 .bd h3{display:flex;align-items:center;gap:12px;margin-bottom:16px}
@@ -264,6 +270,8 @@ summary{cursor:pointer}
 .faq{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px 40px}
 .faq details{border-bottom:1px solid var(--line)}
 .faq summary{padding:17px 0;font-size:20px;font-weight:600}
+.faq details::details-content,.lic::details-content{height:0;overflow:clip;opacity:0;transition:height .36s var(--ease),opacity .3s,content-visibility .36s allow-discrete}
+.faq details[open]::details-content,.lic[open]::details-content{height:auto;opacity:1}
 .faq details p{padding:0 0 20px;max-width:60ch;color:var(--muted)}
 
 .foot{margin-top:clamp(64px,9vw,116px);background:var(--ink);color:#fff}
@@ -301,9 +309,11 @@ body.has-bag .foot{padding-bottom:120px}
 .fly{position:fixed;z-index:60;padding:8px 16px;border-radius:12px;background:var(--mist);font-weight:600;pointer-events:none}
 
 /* ---------- windows and the side panel ---------- */
-.modal{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow:auto;overscroll-behavior:contain;background:rgba(6,32,43,.62)}
-.modal.open{display:flex;animation:fade .2s ease both}
-.modal.open .sheet{animation:sheet .36s var(--ease) both}
+.modal{position:fixed;inset:0;z-index:70;display:none;opacity:0;pointer-events:none;transition:opacity .24s,display .24s allow-discrete;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow:auto;overscroll-behavior:contain;background:rgba(6,32,43,.62)}
+.modal.open{display:flex;opacity:1;pointer-events:auto}
+@starting-style{.modal.open{opacity:0}}
+.sheet{transform:translateY(20px);transition:transform .4s var(--ease)}.modal.open .sheet{transform:none}
+@starting-style{.modal.open .sheet{transform:translateY(20px)}}
 @keyframes fade{from{opacity:0}}
 @keyframes sheet{from{opacity:0;transform:translateY(20px)}}
 .sheet{position:relative;width:100%;max-width:640px;padding:clamp(22px,4vw,36px);border-radius:26px;background:#fff;font-size:16.5px}
@@ -466,16 +476,16 @@ body.has-bag .foot{padding-bottom:120px}
   .nav{position:absolute;top:calc(100% - 4px);left:var(--pad);right:var(--pad);display:none;flex-direction:column;align-items:stretch;padding:10px;border-radius:20px;background:#fff;box-shadow:0 18px 44px -12px rgba(6,32,43,.5)}
   .nav.open{display:flex;animation:sheet .26s var(--ease)}
   .nav-btn{min-height:52px;font-size:19px}.nav-btn:hover{background:var(--mist-soft)}
-  .hero-in{display:flex;flex-direction:column;min-height:0;padding-top:6px}
-  .hero h1{font-size:clamp(50px,15.4vw,88px)}
+  .hero-in{display:flex;flex-direction:column;padding-top:6px}
+  .hero h1{font-size:clamp(42px,14.8vw,88px)}
   .sub{font-size:18px;margin-top:14px}
   .search{margin-top:20px}
   .vibebar{padding:7px 7px 7px 18px;border-radius:20px}#q{font-size:18px}
   .go-btn{min-height:52px;padding:0 18px;font-size:17px}
   body:not(.searching):not(.has-results) .vibebar{flex-wrap:wrap;padding:14px 10px 10px 20px}body:not(.searching):not(.has-results) #q{flex:1 1 60%}
   body:not(.searching):not(.has-results) .go-btn{flex:1 0 100%;margin-left:-10px}
-  .tries{padding:10px 4px 0;gap:0 20px}
-  .hero-leo{max-width:190px;margin:10px auto 0}
+  .tries{padding:10px 4px 0;gap:0 20px}body:not(.searching):not(.has-results) .tries{flex-direction:column;align-items:flex-start;max-width:54%}
+  .home-only>.film{padding-top:0}.tour-line{max-width:52%;min-height:3.3em}.tour>video{border-radius:14px 14px 0 0}.tour-leo{width:min(43%,165px);right:-6px}.tour .btn{right:10px;bottom:10px;min-height:40px;padding:0 14px;font-size:14px}
   body.has-results #q:not(:focus),body.searching #q{height:29px!important;white-space:nowrap;overflow:hidden}
   body.has-results .hero-in,body.searching .hero-in{flex-direction:row;gap:0;padding:2px 12px 12px}
   body.has-results .go-btn .go-lbl,body.searching .go-btn .go-lbl{display:none}
@@ -510,6 +520,6 @@ body.has-bag .foot{padding-bottom:120px}
   .sp-hero{grid-template-columns:1fr}.sp-hero img{display:none}
   .res-tools{margin-left:0}
 }
-@media (max-height:760px) and (min-width:861px){ .hero h1{font-size:clamp(50px,7vw,86px)} .tries{padding-bottom:30px} }
+@media (max-height:760px) and (min-width:861px){ .hero h1{font-size:clamp(50px,7vw,86px)} }
 @media (min-width:861px) and (max-width:1080px){ .tr-row .tag{justify-self:end} }
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important} .rcard.rv-wait{opacity:1;transform:none} }

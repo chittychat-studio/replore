@@ -1168,9 +1168,8 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   "Directory listing fields"). `.claude-plugin/plugin.json` carries `homepage` (https://replore.cardzo.co.in),
   `documentationUrl` (the README), `supportUrl` (GitHub issues), `privacyPolicyUrl` (`PRIVACY.md` on GitHub), `author.url`
   and `icon` (`./.claude-plugin/icon.png`). Claude Code ignores the listing fields at load time; Anthropic's directory reads
-  them. The icon is a 512x512 RGB PNG of the favicon's compass mark (ring, needle, hub; `web/favicon.svg`) in the page's
-  light palette (`--bg`, `--accent`, `--accent-ink`), no text or glyph (RS55), written by `ops/make_icon.py` with the
-  standard library only (zlib + struct). The manifest `description` has no em dash (RS66) and the marketplace entry's
+  them. The icon is a 512x512 RGB PNG of Leo's own head on ink, cut from his front-facing render (RS106), no text or
+  glyph (RS55). The manifest `description` has no em dash (RS66) and the marketplace entry's
   `description` is identical to it (tested), with `category` "development" and search `tags`; the marketplace also has a
   top-level `description`. The skill's frontmatter names it (`name: find`) and pre-approves only its own commands through
   `allowed-tools`: the `--version` probe and `${CLAUDE_PLUGIN_ROOT}/scripts/scout.py` and `trust.py` under each of
@@ -1454,6 +1453,17 @@ Replore is a Claude Code plugin that returns the top 20 open-source GitHub repos
   returns an error, never a partial or remembered list (RS7). Answers start with the RS9 data guard. Searches are not logged; GitHub's
   answers are cached for one hour. The optional secret `GITHUB_TOKEN` goes to api.github.com only and is never shown.
   The packages that point AI apps at it are in their own small repo, `chittychat-studio/replore-plugin`.
+- **RS106** One scene, one feel (owner 2026-12-24: "seamless and butter smooth motion use motion.js", "hero section needs to be better
+  and video blended in smooth", "I want a better icon for leo"). The hero's colour runs on to the foot of the walkthrough. The film
+  (`web/tour.mp4`, 33 s) is only the product window, lined up with the page column, and repeats without a join. Leo stands on it: a
+  still (`leo/hello.webp`, the clip's first frame), then his moving clip (`leo/hello.webm`, see-through), which plays once each time he
+  comes into view. Apple's browsers cannot show a see-through WebM and keep the still. The line beside him is page text, changed by
+  `LINES` in `homepage.js` as the film plays. Pause always works; nothing plays by itself under reduced motion or data saver.
+  The headline is "Don’t reinvent the wheel." (owner, 24 Dec 2026; it takes the place of RS54's line on the page, the share image and the README).
+  Motion: Lenis runs on Motion's frame loop, so the page and everything tied to its scroll move on one clock. Entrances are Motion
+  springs with no bounce, once each, transform and opacity only. Windows, the phone menu and the FAQ close as softly as they open, and
+  pages of the site (the templates too) dissolve into each other where the browser can. The icon everywhere is Leo's real head. Leo always
+  faces the words beside him (owner: "let leo face the text"): `.turn` mirrors a pose that looks away.
 - **RX1** Scraping github.com HTML, or any non-API source.
 - **RX2** Caching results on disk. (Scope: the plugin and its scripts. A server-side index of repo metadata is allowed only as RS42 Phase 2, after its gates.)
 - **RX3** Ranking by forks, trending or download counts. (Relevance, stars and license-freedom are the only
