@@ -1007,6 +1007,8 @@ def test_script_urls_carry_the_current_file_hash():
     for name in stamp_assets.ASSETS:
         want = 'src="%s?v=%s"' % (name, stamp_assets.asset_hash(name))
         assert want in html, "run: python ops/stamp_assets.py (" + want + ")"
+    film = stamp_assets.film_hash()   # RS107: a new film is never hidden behind the old one
+    assert 'V="?v=%s"' % film in (ROOT / "web" / "homepage.js").read_text(encoding="utf-8") and 'poster="tour.webp?v=%s"' % film in html, "run: python ops/stamp_assets.py"
     for name in stamp_assets.STYLES:
         assert 'href="%s?v=%s"' % (name, stamp_assets.asset_hash(name)) in html, name
 

@@ -5,7 +5,7 @@
   --ink:#121c22; --ink-2:#223038; --muted:#4b5b63; --line:#dae0e3; --bg:#ffffff; --wash:#f5f7f8;
   --good:#0a6640; --goodbg:#d9f4e5; --warn:#7a4300; --warnbg:#ffe9c7; --bad:#9c1f1a; --badbg:#fde2df;
   --f:"Gabarito",ui-rounded,"Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
-  --r:18px; --r-s:12px; --w:2200px; --pad:clamp(18px,3.4vw,72px); --ease:cubic-bezier(.22,1,.36,1);
+  --r:18px; --r-s:12px; --w:2200px; --leo:min(23vw,44vh,380px); --pad:clamp(18px,3.4vw,72px); --ease:cubic-bezier(.22,1,.36,1);
   color-scheme:light;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -68,7 +68,8 @@ mark{background:#cbd6db;color:inherit;padding:.02em .28em .08em;border-radius:.3
 /* the studio: one dark backdrop from the top bar to the foot of the film, so Leo and the white product pieces are all there is to look at */
 .hero{background:var(--stage);color:var(--stage-ink)}
 .top :focus-visible,.hero .tries :focus-visible,.film :focus-visible,.sp-top :focus-visible,.sp-hero :focus-visible{outline-color:#fff}
-.hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,27vw,470px);column-gap:clamp(20px,4vw,48px);
+.hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--leo);column-gap:10px;   /* the search runs right up to Leo */
+ 
   max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:clamp(20px,6.4vh,64px) var(--pad) 0}
 .hero-in>*{grid-column:1}
 /* the first screen arrives in reading order, then the film and Leo with it */
@@ -214,7 +215,7 @@ summary{cursor:pointer}
 .tour-line{display:flex;align-items:flex-end;min-height:2.3em;margin-bottom:.35em;max-width:62%;font-size:clamp(23px,2.5vw,42px);font-weight:700;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
 .tour-cut{position:relative}
 .tour-cut>video{display:block;width:calc(100% + 2*var(--fm)/var(--fc)*100cqw);max-width:none;margin:0 calc(-1*var(--fm)/var(--fc)*100cqw);aspect-ratio:calc(var(--fc) + 2*var(--fm))/var(--fh);background:var(--stage);--e:.7%;mask:linear-gradient(90deg,transparent,#000 var(--e),#000 calc(100% - var(--e)),transparent),linear-gradient(transparent,#000 var(--e),#000 calc(100% - var(--e)),transparent);mask-composite:intersect}
-.tour-leo{position:absolute;right:0;bottom:calc(100% - 12/var(--fc)*100cqw - 5px);width:min(30%,40vh,370px);pointer-events:none}
+.tour-leo{position:absolute;right:0;bottom:calc(100% - 12/var(--fc)*100cqw - 5px);width:var(--leo);pointer-events:none}
 .tour-leo img{width:100%}
 .tour-leo video{position:absolute;inset:0;width:100%;height:100%}
 .tour .btn{min-height:44px;margin-top:4px;padding:0 18px;font-size:16px;background:rgba(255,255,255,.1);color:#fff}.tour .btn:hover{background:rgba(255,255,255,.18)}
@@ -468,9 +469,11 @@ body.has-bag .foot{padding-bottom:120px}
 .nf .sp-hero>div{align-self:center}
 
 /* ---------- smaller screens ---------- */
-@media (min-width:1241px){ .hero h1{font-size:min(6.1vw,118px)} body{font-size:clamp(17px,calc(.5vw + 9.4px),20px)} }
-@media (max-width:1240px){ .tour{--fc:920;--fm:20;--fh:504}.tour-leo{width:min(29%,44vh)} }
+@media (min-width:1081px){ .hero h1{font-size:min(6.1vw,118px)} }
+@media (min-width:1241px){ body{font-size:clamp(17px,calc(.5vw + 9.4px),20px)} }
+@media (max-width:1240px){ .tour{--fc:920;--fm:20;--fh:504} }
 @media (max-width:1080px){
+  :root{--leo:min(27vw,44vh)}
   .tr-row{grid-template-columns:30px minmax(0,1fr) auto 92px;gap:14px}.tr-desc,.tr-go{display:none}
   .bag{flex-wrap:wrap;gap:8px 18px}
 }
@@ -525,6 +528,6 @@ body.has-bag .foot{padding-bottom:120px}
   .sp-hero{grid-template-columns:1fr}.sp-hero img{display:none}
   .res-tools{margin-left:0}
 }
-@media (max-height:760px) and (min-width:861px) and (max-width:1240px){ .hero h1{font-size:clamp(50px,7vw,86px)} }
+@media (max-height:760px) and (min-width:861px) and (max-width:1080px){ .hero h1{font-size:clamp(50px,7vw,86px)} }
 @media (min-width:861px) and (max-width:1080px){ .tr-row .tag{justify-self:end} }
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important} .rcard.rv-wait{opacity:1;transform:none} }
