@@ -1,3 +1,2 @@
-// RS24: Replore is dark only (owner 2026-10-25: "remove the light mode altogether"). Set before first paint so the
-// dark tokens apply at once; there is no toggle and nothing is stored.
-document.documentElement.setAttribute("data-theme","dark");
+// SPEC RS24, RS103: one light look, set before first paint. Nothing is stored.
+document.documentElement.setAttribute("data-theme","light");

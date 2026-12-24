@@ -57,18 +57,19 @@ browser, no Claude and no Python needed.
 
 What you can do there:
 
-- **Search in plain words.** Describe what you're building; filters (tech stack, minimum stars) are optional.
-  Repos an AI check thinks don't fit move to the end, under "Less likely to fit".
-- **Read each result at a glance.** Results come three to a row (SPEC RS63, RS67). Each card shows the owner, the repo
-  name and its rank, when it was last updated, what the repo does, one license verdict ("Free for commercial use",
-  "Must open-source your app", …), a Starter tag for ready-made templates, its main language and its stars. A
-  bookmark (or a tap on the card) adds it to your plan; **Details** opens the rest in a side panel.
+- **Search in plain words.** Describe what you're building. Choose a tech stack or platform afterwards if you want to.
+- **Start from one good repo.** Leo packs one starting point for you: the best match for the main part of your idea that
+  is free for commercial use. He says why, names a more popular repo that lost on its licence, and tells you which parts
+  of your idea the repo's own description does not mention (SPEC RS103). Remove it with one tap.
+- **See the rest by part.** "An invoicing app with Stripe payments and login" is three parts, and each is a button above the
+  list. Each row leads with one license verdict ("Free for commercial use", "Must open-source your app", …), then stars,
+  language and last update. Repos an AI check thinks don't fit move to the end, under "Less likely to fit".
 - **Narrow and sort what you got.** The filter panel on the left has **Licence** (free for commercial use), **Type**
   (starters and templates), **Language** (the languages found in your results), **Stars** (any, 1k+, 10k+) and
   **Updated** (any time, past year, past month). The sort menu offers best fit (the default), most stars and recently
-  updated. Filters and sorting only rearrange the cards already fetched; the ranking itself never changes.
-- **Look inside a repo before you pick it.** In a card's **Details**: a "Matches:" line with the words it matched,
-  **Open on GitHub**, and three tools under "Look inside", each opening a free site in a new tab (SPEC RS51, RS63):
+  updated. Filters and sorting only rearrange the repos already fetched; the ranking itself never changes.
+- **Look inside a repo before you pick it.** Under **Look inside**: a "Matches:" line with the words it matched,
+  **Open on GitHub**, and three tools, each opening a free site in a new tab (SPEC RS51, RS63):
   - **Diagram** ([GitDiagram](https://gitdiagram.com)): see the structure as an architecture diagram.
   - **Wiki** ([DeepWiki](https://deepwiki.com)): AI-written docs for the repo that you can ask questions.
   - **Code** ([GitHub1s](https://github1s.com)): read the files in a VS Code-style viewer.
@@ -80,22 +81,20 @@ What you can do there:
 - **Sort by trust, if you want.** Pick **Trust (top 5)** in the sort menu to re-order the top five by their safety
   check: Scorecard score + half the Maintained score + 2 when no known vulnerabilities (SPEC RS82). Best fit stays
   the default; the plugin's `--rank trust` and the MCP tool's `rank: "trust"` do the same.
-- **Check it's safe to build on.** Open **Is it safe to build on?** in a card's Details (SPEC RS53) to see its security health
+- **Check it's safe to build on.** Open **Is it safe to build on?** under **Look inside** (SPEC RS53) to see its security health
   score ([OpenSSF Scorecard](https://scorecard.dev)), known vulnerabilities in its latest published package
   ([OSV.dev](https://osv.dev), via [deps.dev](https://deps.dev)), a copy-paste install command (`npm install`,
   `pip install`, `go get`, …), whether it has a README, contributing guide and good first issues, and its latest
   release. Nothing is fetched until you open it, and it never changes the ranking.
 - **Find similar repos.** Paste a repo you like (`owner/repo` or its GitHub link) and get others like it.
-- **Match a whole plan.** Upload a plan or PRD; it's read in your browser (never uploaded) and searched feature by
-  feature.
-- **Turn picks into a build plan.** Tick **Add to plan** on the repos you want (or **Select all shown**), then
-  **Copy prompt**, **Open in Claude**, **Open in ChatGPT** or **Open in Gemini** to have your own AI write the plan.
+- **Turn picks into a build plan.** The bar at the bottom holds your picks. Tap **Claude**, **ChatGPT** or **Gemini** and
+  your own AI writes the plan, or use **Preview prompt** to read, copy or add your launch checklists first.
   The page itself calls no AI and holds no key for this. Tip: give your agent the free
   [Context7](https://github.com/upstash/context7) MCP server so it reads each repo's current docs (SPEC RS53e).
 - **Browse what's popular.** The **Trending** view lists Rising, Most stars and Most forks repos without a search.
 - **Pick up where you left off.** A refresh brings your last results back; repeat searches within an hour come from
   your browser instead of GitHub. The search bar's clear button or the logo clears them.
-- Light and dark themes, keyboard and screen-reader friendly, and a **Feedback** form for bugs and ideas.
+- Keyboard and screen-reader friendly, and a **Feedback** form for bugs and ideas.
 
 A static page at `web/index.html` powers it. It auto-deploys (Cloudflare Pages) to [replore.cardzo.co.in](https://replore.cardzo.co.in)
 (Cloudflare Pages) on every push to `main`. To self-host it, serve the `web/` folder from any static host; only the

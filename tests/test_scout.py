@@ -18,7 +18,7 @@ NOW = dt.datetime(2026, 10, 12, tzinfo=dt.timezone.utc)
 
 def _page():
     """The whole web page as shipped: markup + its scripts (RS49 moved the code out of index.html into app.js)."""
-    return "\n".join((ROOT / "web" / f).read_text(encoding="utf-8") for f in ("index.html", "theme.js", "pro-core.js", "app.js"))
+    return "\n".join((ROOT / "web" / f).read_text(encoding="utf-8") for f in ("index.html", "theme.js", "pro-core.js", "app.js", "homepage.js"))
 
 
 def repo(name, stars, spdx="MIT", pushed="2026-09-01T00:00:00Z", **kw):
@@ -678,12 +678,12 @@ def test_web_page_is_safe_static(monkeypatch):
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
     assert "window.gsap" not in app and "function canAnimate()" in app
     sheets = _re.findall(r'<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"', html)
-    assert [s.split("?v=")[0] for s in sheets] == ["fonts.css", "redesign.css"], sheets
+    assert [s.split("?v=")[0] for s in sheets] == ["fonts.css", "site.css"], sheets
     fcss = (ROOT / "web" / "fonts.css").read_text(encoding="utf-8")
     fonts = _re.findall(r"url\((fonts/[^)]+)\)", fcss)
     assert fonts and all((ROOT / "web" / f).exists() for f in fonts), fonts
     assert "http" not in fcss.split("*/", 1)[1]  # no remote font URLs
-    for lic in ("Anton-OFL.txt", "InterTight-OFL.txt", "JetBrainsMono-OFL.txt"):   # RS47: every bundled font ships its licence
+    for lic in ("Gabarito-OFL.txt", "JetBrainsMono-OFL.txt"):   # RS47: every bundled font ships its licence
         assert (ROOT / "web" / "fonts" / lic).exists(), lic
     assert "Spectral" not in html and '"Inter",' not in html
     for host in ("googleapis", "gstatic", "cdnjs", "unpkg", "jsdelivr"):
@@ -708,7 +708,6 @@ def test_web_page_is_safe_static(monkeypatch):
     assert "function pickExample" in html and "pickExample(ex)" in html
     # RS23 PRD upload is client-side only (FileReader, never uploaded)
     assert 'id="prd"' in html and "FileReader" in html and "prdFeatures" in html
-    assert "never uploaded" in html
     # RS22: how-to-run-in-Claude-Code and the >10 edge-case CTA both point to the plugin
     assert "/plugin install replore@replore" in html and "/replore:find" in html
     assert "Use the plugin" in html and "PLUGIN_CTA" in html
@@ -721,9 +720,6 @@ def test_web_page_is_safe_static(monkeypatch):
     # RS29: the redundant "Paid-use OK"/"Completely free" filter chips are collapsed into one commercial-use chip
     assert "Free for commercial use" in html and "data-com=" in html
     assert 'data-paid=' not in html and 'data-free=' not in html
-    # RS30: a "Next steps" menu item opens a guidance modal (no model call, points to the plugin)
-    assert 'id="nextBtn"' in html and 'id="nextModal"' in html and "Next steps" in html
-    assert "Generate plan" in html and "Build it with your AI agent" in html
     # RS27a: similar-repo requires text and is narrowed by it (no silent drop); "find similar" alone is blocked
     assert "· matching" in html and "function repoInText" in html and "Add a few words too" not in html   # RS27b/RS102: the repo goes in the search bar, a repo alone is enough
     # RS29d: two on/off filters, no "All" chip; an empty filtered set still offers "Clear filter"
@@ -732,10 +728,7 @@ def test_web_page_is_safe_static(monkeypatch):
     # search-bar ✕ resets everything (text, similar repo, filters, picks, results) — shared with the logo
     assert 'id="clearQ"' in html and "function resetAll" in html and 'addEventListener("click",resetAll)' in html
     # RS24: dark only (owner 2026-10-25): no toggle, nothing stored, data-theme="dark" set before paint
-    assert 'id="theme"' not in html and "findrepo_theme" not in html and 'setAttribute("data-theme","dark")' in html
-    # RS24 Tour: a current screenshot of the live page is committed and embedded (replaces the stale gif)
-    assert 'id="tourVideo"' in html and re.search(r'src="tour\.mp4\?v=[0-9a-f]{10}"', html) and (ROOT / "web" / "tour.mp4").exists()   # RS72: the explainer video
-    assert (ROOT / "web" / "tour-poster.jpg").exists() and (ROOT / "web" / "tour.mp4").stat().st_size < 4_000_000
+    assert 'id="theme"' not in html and "findrepo_theme" not in html and 'setAttribute("data-theme","light")' in html   # RS103: one light look
     # RS28 select-to-PRD hand-off: no model call/key; copy + deep-link to the user's own Claude
     assert 'class="pick-cb"' in html and 'id="prdModal"' in html and 'id="prdPrompt"' in html
     assert "claude.ai/new?q=" in html and "Copy prompt" in html
@@ -751,7 +744,7 @@ def test_web_page_is_safe_static(monkeypatch):
     # RS42 wording: every RAG mention on the page starts hidden and is shown only when the server reports it on
     for m in re.finditer(r"<[^>]*class=\"[^\"]*rag-only[^\"]*\"[^>]*>", html):
         assert "hidden" in m.group(0), m.group(0)
-    assert len(re.findall(r'class="[^"]*rag-only', html)) >= 3 and "function applyRagCopy" in html
+    assert len(re.findall(r'class="[^"]*rag-only', html)) >= 2 and "function applyRagCopy" in html
     assert "Hybrid search (RAG)" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert 'id="prdMany"' in html and "picks.length<=10" in html and "Plans work best with 10 or fewer repos" in html   # RS28f
     assert "ask me 5 short questions that would most improve this plan" in html and "wait for my answers" in html   # RS28d
@@ -759,7 +752,6 @@ def test_web_page_is_safe_static(monkeypatch):
     assert "Write the PRD only after I approve, and match what I approved." in html   # RS28h
     # RS79: Launch with Leo (nav button, local plan + playbook go-live checklist, hand-off to the user's own AI); Tour in the menu
     assert 'id="launchBtn"' in html and 'id="launchModal"' in html and "After you go live" in html and "window.__handoff=handoff" in html
-    assert 'class="nav-btn" title="Watch how Replore works">How it works' in html and 'class="gh-credit"' not in html
     assert "Search Console" in html and "Bing Webmaster Tools" in html and "Turnstile" in html and "sitemap.xml" in html
     assert "Make step 0 of the build plan: set up Governor" in html and "governor@chittychat-governor" in html   # RS28i
     skill = (ROOT / "skills" / "find" / "SKILL.md").read_text(encoding="utf-8")
@@ -779,26 +771,23 @@ def test_web_page_is_safe_static(monkeypatch):
     for stale in ("There is no AI in this page", "For AI-written searches, a relevance check", "runs a semantic relevance check"):
         assert stale not in html, stale
     # RS28a: 'Select all shown' acts on visible cards only; the prompt makes the AI triage USE / REFERENCE ONLY / REJECT
-    assert 'id="resSelAll"' in html and "function shownPickBoxes" in html and 'style.display!=="none"' in html
     assert "USE, REFERENCE ONLY" in html and "build only on the ones you USE" in html and 'id="prdLong"' in html
+    # RS103: one starting point, parts of the idea, no select-all; the bar hands the plan to three assistants
+    for s in ("function leoPick", "function ideaParts", "function coverHtml", 'class="res-lead"', 'class="part-tab', 'id="bagClaude"', 'id="bagGpt"', 'id="bagGemini"', "Get the build plan in"):
+        assert s in html, s
+    assert "resSelAll" not in html and "Select all shown" not in html
     # RS34: relevance check wired in, silent — off-topic repos are left out, no on-screen note; outcome kept in data-gate
     assert 'fetch("/api/relevance"' in html and "function relevanceGate" in html and 'setAttribute("data-gate"' in html
     for gone in ("Couldn\\u2019t check relevance", "AI hid", 'id="showOff"', "free AI checks are used up", "gate-note"):
         assert gone not in html, gone
     # RS35 trending: gallery tabs + home carousel; API-sorted, not scraped; no auto-rotate under reduced motion
-    assert "function showTrending" in html and 'id="trendCar"' in html and 'id="trendBtn"' in html
+    assert "function showTrending" in html and 'id="trendList"' in html and 'id="trendBtn"' in html and "function buildTrendList" in html
     assert "&sort=" in html and "github.com/trending" not in html
-    assert "body.view-trending .tcar, body.has-results .tcar{display:none}" in html  # no Rising list twice; results focus
-    assert 'class="tdeck"' in html and "td-card" in html and "tb-big" not in html   # RS92: the card shuffle deck (was the RS63 bento)
-    # RS36 thinking orb pill: the search loading indicator (RS61: no longer under the home demo; the ASCII globe is there)
-    assert "function startDotOrb" in html and "function think(" in html and 'id="homeThink"' not in html
-    assert 'class="think-orb" aria-hidden="true"' in html and "draw(); if(reduce) return;" in html and "canvas.isConnected" in html
     assert 'think(st,"Checking which repos fit")' in html and "function startOrb" not in html
     # RS34: dropped repos sit at the end under a divider and show without a click (no hidden undo button)
     assert 'class="left-div"' in html and "Less likely to fit" in html and 'data-left="1"' in html
     assert 'id="showLeft"' not in html and "more we left out" not in html
     # RS24/RS28 result card: owner tile without image fetch, prominent add-to-plan toggle, topics from the API
-    assert "function ownerHue" in html and 'class="pk-add"' in html and 'ico("bookmarked")' in html and "avatars.githubusercontent" not in html
     # RS67: compact cards, a filter panel on the left (client-side only), Details in a side panel
     assert 'class="res-body"' in html and "res-rail" in html and 'id="resSort"' in html and 'id="rcDrawer"' in html
     assert "function openDrawer" in html and "function closeDrawer" in html and "function sortCards" in html
@@ -810,12 +799,6 @@ def test_web_page_is_safe_static(monkeypatch):
     for s in ('x-ratelimit-remaining', 'window.__ghLeft<=1', '.slice(0,100)', 'topics||[]).slice(0,5)', 'function tokenWithin', 'replore_ai_off_until',
               'if(window.__busy) return;   // RS41', 'window.__gateCtl.abort()'):
         assert s in html, s
-    # RS36: demo steps use inline SVG art (theme colours), not emoji
-    assert "var ART={" in html and "ico:ART.describe" in html and 'ico:"🔍"' not in html
-    # RS24 richness: cursor tilt + star count-up are native (no extra library)
-    assert "attachTilt" in html and 'class="cnt"' in html
-    for t in ("portfolio website", "iPhone app", "trip planner", "practice app"):
-        assert t in html
 
 
 def test_security_headers_and_csp():
@@ -857,14 +840,13 @@ def test_accessibility_baseline():
     assert '<p id="srStatus" class="sr-only" role="status" aria-live="polite">' in index and "function resultSummary" in app
     assert 'setAttribute("aria-labelledby",h2.id)' in app
     heads = re.findall(r'<div class="modal" id="[^"]+"><div class="sheet[^"]*">([\s\S]*?)</h2>', index)
-    assert len(heads) == index.count('<div class="modal"') == 9 and not any('class="modal"' in h for h in heads)   # every dialog has its own heading
-    assert re.search(r"\.x\{[^}]*min-width:32px;min-height:32px", index) and re.search(r"\.cmd \.copy\{[^}]*min-height:26px", index)
-    for theme in (index.split(":root{", 1)[1], index.split(':root[data-theme="dark"]{', 1)[1]):
-        var = lambda n: re.search(r"--" + n + r":(#[0-9a-f]{6})", theme).group(1)
-        assert _contrast(var("good"), var("goodbg")) >= 4.5 and _contrast(var("warn"), var("warnbg")) >= 4.5
-        assert _contrast(var("muted"), var("bg")) >= 4.5
-    for rule in (".gh-credit{", ".privacy-note{"):
-        assert "opacity" not in index.split(rule, 1)[1].split("}", 1)[0], rule
+    assert len(heads) == index.count('<div class="modal"') == 7 and not any('class="modal"' in h for h in heads)   # every dialog has its own heading
+    css = (ROOT / "web" / "site.css").read_text(encoding="utf-8")
+    assert re.search(r"\.x\{[^}]*min-width:44px;min-height:44px", css) and re.search(r"\.cmd \.copy\{[^}]*min-height:32px", css)
+    var = lambda n: re.search(r"--" + n + r":(#[0-9a-f]{6})", css).group(1)
+    for fg, bg in (("good", "goodbg"), ("warn", "warnbg"), ("bad", "badbg"), ("muted", "bg"), ("muted", "wash"), ("muted", "mist-soft"), ("ink", "mist")):
+        assert _contrast(var(fg), var(bg)) >= 4.5, (fg, bg)
+    assert "prefers-reduced-motion:reduce" in css and ":focus-visible{" in css
 
 
 def test_one_official_deploy_and_cardzo_credit():
@@ -977,28 +959,28 @@ def test_about_text_matches_what_the_page_does():
     assert "specific needs first" in about and "within an hour" in about and "not legal advice" in about
 
 
-def test_rs47_look_and_motion_kit():
-    """RS47: owner palette + self-hosted type, masked hero lines, magnets, odometer, trending ring + ticker."""
-    html = _page()
+def test_rs103_look_and_story():
+    """RS103: one light look in one stylesheet, one type family, Leo's scout set, the story in order and nothing left of the
+    old look (gradients, glows, particles, carousel, typing demo)."""
+    index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    home = (ROOT / "web" / "homepage.js").read_text(encoding="utf-8")
+    css = (ROOT / "web" / "site.css").read_text(encoding="utf-8")
     fcss = (ROOT / "web" / "fonts.css").read_text(encoding="utf-8")
-    for fam in ("'Anton'", "'Inter Tight'", "'JetBrains Mono'"):
-        assert fam in fcss, fam
-    # RS92 replaced the RS47 palette with the Stitch tokens (light accent #0091a8, dark neon cyan #00f0ff); still one set
-    # of theme tokens, with --btn-grad the fill every accent button uses
-    assert "--accent:#0091a8" in html and "--accent:#00f0ff" in html and "--btn-grad:" in html and "192,83,44" not in html
-    assert "--accent:#3f6f8e" not in html and "Plus Jakarta Sans" in html
-    assert 'class="ln" aria-hidden="true"' in html and 'aria-label="Your next build has a head start."' in html and "var segs=" not in html
-    assert "data-magnet" in html and "el.style.translate=" in html and "(hover:hover) and (pointer:fine)" in html   # RS91: no GSAP quickTo
-    assert "function odometer(" in html and "function snapHtml(" in html and "html:out.innerHTML" not in html
-    assert 'class="tring"' not in html and 'class="ttape"' not in html and "TAPE_ICON" not in html and "✦</b>" not in html   # RS62
-    # RS92: Trending is the card shuffle deck (was the RS63 bento): pause, Previous, Next, Shuffle, dots and a counter;
-    # only the top card is exposed, the others are aria-hidden and inert; reduced motion stops the auto-shuffle
-    assert 'id="tcarTrack"' in html and 'aria-roledescription="carousel"' in html and 'aria-roledescription="slide"' in html
-    for i in ('id="tcPlay"', 'id="tcPrev"', 'id="tcNext"', 'id="tcShuffle"', 'id="tcCount"', 'id="tcDots"'):
-        assert i in html, i
-    assert "function deckCardHtml(" in html and 'c.inert=true' in html and "!reduce&&!paused&&!hover&&!focus&&visible" in html
-    assert "tbento" not in html and "rows.slice(1).map" not in html
-
+    assert re.findall(r"font-family: '([^']+)'", fcss) == ["Gabarito", "Gabarito", "JetBrains Mono", "JetBrains Mono"]
+    assert "<h1>Find it before" in index and index.count("<h1") == 1
+    order = [index.index(x) for x in ('class="hero"', 'id="out"', 'id="how"', 'id="trending"', 'class="tools"', 'class="launch"', 'class="price"', 'class="faq"', 'class="foot"')]
+    assert order == sorted(order)
+    assert "body.searching .home-only,body.has-results .home-only" in css   # the answer sits right under the search bar
+    for gone in ("tcarTrack", "heroFx", "howModal", "nextModal", "proModal", "data-magnet", "LIVE_DEMO", "attachTilt", "odometer", "home-eyebrow", "kicker"):
+        assert gone not in index + js + home, gone
+    assert "radial-gradient" not in css and "text-shadow" not in css and "backdrop-filter" not in css
+    assert "fetch(" not in home and "setInterval(" not in home and "prefers-reduced-motion" in home
+    used = set(re.findall(r"leo/[a-z]+\.webp", index + js))
+    assert used == {"leo/%s.webp" % p for p in ("wave", "search", "packing", "handoff", "walk")} and all((ROOT / "web" / u).exists() for u in used)
+    # the worked example says when it was checked, and every home section keeps true, plain words
+    assert "Real results for that sentence, checked" in index and "The prompt is shortened" in index
+    assert "—" not in re.sub(r"<!--.*?-->", "", index[index.index("<body"):index.index('id="launchModal"')], flags=re.S)
 
 
 def test_release_hygiene():
@@ -1031,6 +1013,8 @@ def test_script_urls_carry_the_current_file_hash():
     for name in stamp_assets.ASSETS:
         want = 'src="%s?v=%s"' % (name, stamp_assets.asset_hash(name))
         assert want in html, "run: python ops/stamp_assets.py (" + want + ")"
+    for name in stamp_assets.STYLES:
+        assert 'href="%s?v=%s"' % (name, stamp_assets.asset_hash(name)) in html, name
 
 
 def test_web_page_has_no_emoji_or_glyph_icons():
@@ -1094,28 +1078,7 @@ def test_harm_filter_shared_cases():
         assert "/" + p.pattern + "/i" in js, p.pattern
 
 
-def test_home_demo_is_the_real_product_and_honest():
-    """RS61/RS67: the home demo types real quick-pick searches into the search bar's placeholder, with no network call,
-    no invented numbers and no example cards. RS92: the ASCII globe is gone and Leo is the Flow clip or its still."""
-    js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    start = js.index("var LIVE_DEMO=")
-    block = js[start:js.index("// remember the last results", start)]
-    # Redesign replaces autoplay with a manually controlled walkthrough. Legacy helpers stay dormant.
-    home = js[js.index("function showHome()"):js.index("var LIVE_DEMO=")]
-    assert "buildLiveDemo(hd)" not in home and "fetch(" not in block
-    walkthrough = (ROOT / "web" / "homepage.js").read_text(encoding="utf-8")
-    assert "fetch(" not in walkthrough and "setInterval(" not in walkthrough
-    assert 'role="tablist" aria-label="Discovery to build workflow"' in _page()
-    assert block.count('{q:"') == 3 and "kstars(" not in block and "repos fit" not in block
-    assert "prefers-reduced-motion" in block and "isConnected" in block   # RS92: no desktop-only globe, so no width switch here
-    # RS65: the studio stage and stage pills; RS67: the search bar joins Leo, no example deck or pointer.
-    # RS92 (owner 2026-10-24): no ASCII globe anywhere; one Leo: the Flow clips, or leo-hero.webp as the still
-    assert 'class="st-pair"' in block and "leo-hero.webp" in block and "st-pills" in block and "st-rail" not in block
-    assert "globe" not in re.sub(r"//.*", "", js) and "ld-globe" not in _page() and "scout-hero.webp" not in block
-    assert 'class="st-herovid"' in block and "LEO_VIDEO.intro" in block and 'sb.classList.add("herovid")' in block
-    assert "st-arrow" not in block and "ld-deck" not in block and "st-cursor" not in block and 'class="st-search"' in block
-    assert 'id="stageSlot"' in _page() and 'id="deckSlot"' not in _page() and "function placeSearch" in js
-    assert all((ROOT / "web" / f).exists() for f in ("leo-hero.webp", "leo-intro.webm", "leo-idle.webm", "scout-hero.webp"))
+
 
 
 def test_rs28h_plugin_shows_visuals_before_prd():
@@ -1232,42 +1195,22 @@ def test_selling_cli_and_mcp(monkeypatch, capsys):
     assert mcp_server.call_find_repos({"queries": ["x"], "selling": "yes"}, lambda q, token=None: {"items": []})["isError"]
 
 
-def test_pro_window_markup_copy_and_switch():
-    """RS89: Leo, Pro window. Final copy, no em dash or emoji (RS55, RS66), 44px targets, hidden until PRO_URL is set."""
+def test_pro_link_switch_and_prices():
+    """RS89, RS103: Pro lives on /pro. The menu link and the home offer stay hidden until PRO_URL is set, and the prices are the
+    ones Stripe charges (checked 2026-12-24: the code YEAR50 is rejected, the yearly plan is 72 USD)."""
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    nav = re.search(r'<button id="proBtn"[^>]*>Pro</button>', html).group(0)
-    assert 'class="nav-btn pro-el"' in nav and " hidden" in nav and 'title="Replore Pro: get your project live faster"' in nav
-    assert html.index('id="pluginBtn"') < html.index('id="proBtn"') < html.index('id="starBtn"')   # after Plugin
-    start = html.index('<div class="modal pro-el" id="proModal" hidden>')
-    win = html[start:html.index("<div class=\"modal\" id=\"pluginModal\"", start)]
-    assert "leo-hero.webp" not in win   # owner 2026-10-25: no Leo in the Pro window
-    for s in ("<h2>Leo, <em>Pro</em></h2>", 'aria-label="Close"',   # RS92 2026-10-25: the current Leo
-              "What Pro adds",   # RS99: straight to the six benefits and plans (owner 2026-10-25: no lead-in line)
-              "<b>Skip the queue</b>", "<b>Help from a person</b>", 'id="proPlanM"', 'id="proPlanY"', "Sold by Stripe. Cancel any time.",
-              'id="proCardM" href="#" target="_blank" rel="noopener noreferrer"', ">Get Pro monthly<", ">Get Pro yearly<", 'id="proKeyBox"', "Add your Pro key</summary>",   # RS99: cards are the buy buttons, the key folds away
-              '<label for="proKey">Your key</label>', 'placeholder="Paste it here" autocomplete="off" spellcheck="false"',
-              ">Save</button>", "Pro is on for this browser", ">Remove key</button>",
-              'id="proOffer" class="pro-offer" hidden', 'id="proShow" type="text" readonly',
-              'id="proCopy" class="pro-copy">Copy</button>', 'id="proEnv" type="text" readonly', 'id="proEnvCopy" class="pro-copy">Copy</button>',
-              "Stays in this browser. I check it with Stripe, who sold it to you, and never keep it."):
-        assert s in win, s
-    visible = re.sub(r"<[^>]+>", " ", win)
-    assert "—" not in visible and not re.search("[\U0001F000-\U0001FAFF☀-➿✕×]", win)
-    # the switch: empty PRO_URL keeps the button and the window hidden; constants as the owner set them
+    home = (ROOT / "web" / "homepage.js").read_text(encoding="utf-8")
+    nav = re.search(r'<a id="proBtn"[^>]*>Pro</a>', html).group(0)
+    assert 'class="nav-btn pro-el"' in nav and " hidden" in nav and 'href="/pro"' in nav
+    assert html.index('id="pluginBtn"') < html.index('id="proBtn"') < html.index('id="starBtn"')
+    assert 'id="home-pro-offer" hidden' in html and "p.month.price" in home and "USD" not in html
     core = (ROOT / "web" / "pro-core.js").read_text(encoding="utf-8")
-    assert 'var PRO_URL="https://buy.stripe.com/cNifZk7PYeTzeAMd5OgrS02", PRO_URL_YEAR="https://buy.stripe.com/3cI7sO2vEdPv78kd5OgrS03?prefilled_promo_code=YEAR50";' in core   # owner's links 2026-10-25
-    assert 'PRO_PRICE="8 USD a month", PRO_PRICE_WAS="", PRO_PRICE_YEAR="36 USD for your first year", PRO_PRICE_YEAR_WAS="72 USD"' in core and "YEAR50" in core   # the offer matches Stripe (checked 2026-10-25)
+    assert 'var PRO_URL="https://buy.stripe.com/cNifZk7PYeTzeAMd5OgrS02", PRO_URL_YEAR="https://buy.stripe.com/3cI7sO2vEdPv78kd5OgrS03";' in core
+    assert 'PRO_PRICE="8 USD a month", PRO_PRICE_WAS="", PRO_PRICE_YEAR="72 USD a year", PRO_PRICE_YEAR_WAS=""' in core and 'PRO_OFFER="";' in core
     assert '!proUrlOk(PRO_URL, location.hostname)) return;' in js and 'querySelectorAll(".pro-el").forEach(function(el){ el.hidden=false; })' in js
     assert 'label:"Get a key, "' in core and 'label:"Yearly, "' in core and 'sr.textContent="was "' in core
     assert "—" not in core and not re.search("[🀀-🫿☀-➿✕×]", core)
-    # 44px tap targets and the phone layout
-    css = html[html.index("/* RS89"):html.index("#launchModal .ln-sheet")]
-    for sel in (".pro-head .x{", ".pro-have{", ".pro-in input{", ".pro-save{", ".pro-on .link-btn{", ".pro-acts .go-btn{", ".pro-copy{"):
-        rule = css[css.index(sel):css.index("}", css.index(sel))]
-        assert "min-height:44px" in rule, sel
-    assert "max-width:1080px" in css and "@media (max-width:560px)" in css and "grid-template-columns:1fr" in css
-    # the in-page privacy window names the key and Stripe
     priv = html[html.index('id="privacyModal"'):html.index('id="aboutModal"')]
     assert "A Replore Pro key" in priv and "Stripe" in priv
 
@@ -1323,8 +1266,7 @@ def test_rs94_google_signin_is_optional_dormant_and_disclosed():
     # the box: next to the Pro features only, hidden until configured; the script on / and /pro only
     index = (web / "index.html").read_text(encoding="utf-8")
     pro = (web / "pro.html").read_text(encoding="utf-8")
-    modal = index[index.index('id="proModal"'):index.index('id="pluginModal"')]
-    assert '<div id="proAuth" class="auth-box" aria-live="polite" hidden></div>' in modal and index.count('id="proAuth"') == 1
+    assert 'id="proAuth"' not in index   # RS103: the box is on /pro only
     assert '<div id="ppAuth" class="auth-box" aria-live="polite" hidden></div>' in pro
     assert re.search(r'<script src="auth\.js\?v=[0-9a-f]{10}" defer></script>', index)
     assert re.search(r'<script src="/auth\.js\?v=[0-9a-f]{10}" defer></script>', pro)
@@ -1385,4 +1327,4 @@ def test_vendored_motion_libraries_are_pinned_licensed_and_hashed():
         assert "MIT License" in (ROOT / lic).read_text(encoding="utf-8")
         assert b"eval(" not in data and b"new Function" not in data
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
-    assert "prefers-reduced-motion:reduce" in app and "new Lenis(" in app and "window.__lenis.stop()" in app and "M.inView(" in app
+    assert "prefers-reduced-motion:reduce" in app and "new Lenis(" in app and "window.__lenis.stop()" in app and "M.inView(" in (ROOT / "web" / "homepage.js").read_text(encoding="utf-8")
