@@ -26,6 +26,7 @@ jobs:
       - run: node tests/test_web_logic.js
       - run: node tests/test_relevance_fn.mjs  # RS34 relevance function (fake LLM, no network)
       - run: node tests/test_trust_fn.mjs  # RS53b trust function (fake Scorecard/deps.dev, no network)
+      - run: node tests/test_mcp_fn.mjs  # RS105 hosted MCP server (fake GitHub, Scorecard, deps.dev; no network)
       - run: node tests/test_templates_fn.mjs  # RS98 Templates showroom pass-through (fake storefront, no network)
       - run: node tests/test_guides_web.js  # RS104 guides: safe renderer, parser and progress
       - run: node tests/test_router.mjs  # RS95/RS96 router scheduler, budgets, credits (fake clock, no network)

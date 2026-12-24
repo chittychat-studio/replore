@@ -1,6 +1,6 @@
 # Privacy
 
-*Last updated: 24 December 2026 (Replore is free and open source: the paid plan, its payment checks and the optional Google sign-in are gone; Cloudflare Web Analytics page-view counts are unchanged). Earlier versions are in this file's [history](https://github.com/chittychat-studio/replore/commits/main/PRIVACY.md). This describes how Replore handles data as built. It is not legal advice.*
+*Last updated: 24 December 2026 (added: the hosted MCP server for ChatGPT, Claude and other AI apps; Replore is free and open source: the paid plan, its payment checks and the optional Google sign-in are gone; Cloudflare Web Analytics page-view counts are unchanged). Earlier versions are in this file's [history](https://github.com/chittychat-studio/replore/commits/main/PRIVACY.md). This describes how Replore handles data as built. It is not legal advice.*
 
 
 **Short version:** Replore has no sign-up, no payments and no database, and stores nothing you type. Our host counts page
@@ -38,6 +38,21 @@ of its first half, the /64 network prefix), never the address itself, and wiped 
 
 Apart from Cloudflare Web Analytics' cookieless page-view count (row above), the page has no other analytics and no tracking
 pixels, ads or cookies.
+
+## Hosted MCP server (`replore.cardzo.co.in/mcp`, SPEC RS105)
+
+For people who add Replore to ChatGPT, Claude, Antigravity or another AI app by its web address.
+
+- When your AI uses Replore, it sends us the short search words it wrote, or the names of the repos to check. It does not send
+  us your conversation, your name or your account, and there is no sign-in.
+- **Search words** go from our server (a Cloudflare Pages Function) to **GitHub's API**, without your IP address. GitHub's
+  answer is kept in Cloudflare's cache for up to one hour, filed under the search words, so the same search is quicker; it is
+  not linked to you.
+- **Repo names** go to **GitHub's API**, **OpenSSF Scorecard** and **deps.dev** (vulnerability data from **OSV.dev**).
+- We keep no log of searches or answers. If something breaks, we log only the type of error. To slow down floods of requests, the
+  server holds the sender's IP address in memory for about a minute; it is never written down. Cloudflare may keep standard
+  request logs under its [privacy policy](https://www.cloudflare.com/privacypolicy/).
+- Your AI app and its provider handle your conversation under **their own** terms.
 
 ## Plugin, MCP server and script (on your computer)
 
