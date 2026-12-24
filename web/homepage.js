@@ -20,8 +20,8 @@
   var vid=$("tourVid"), vb=$("tourBtn"), held=still||!!(navigator.connection&&navigator.connection.saveData);
   if(vid&&vb){
     // three cuts of one film, so its words stay readable: phones, tablets and small laptops, and the full desktop width
-    var cuts=[["(max-width:640px)","tour-phone"],["(max-width:1240px)","tour-mid"]], cut=function(){ var n="tour"; cuts.some(function(c){ return matchMedia(c[0]).matches&&(n=c[1]); });
-      if(vid.getAttribute("src")===n+".mp4") return; var at=vid.currentTime||0, on=!vid.paused; vid.poster=n+".webp"; vid.src=n+".mp4"; if(at) vid.currentTime=at; if(on) vid.play().catch(function(){}); };
+    var cuts=[["(max-width:640px)","tour-phone"],["(max-width:1240px)","tour-mid"]], V="?v=9ec30f9829", cut=function(){ var n="tour"; cuts.some(function(c){ return matchMedia(c[0]).matches&&(n=c[1]); });
+      if(vid.getAttribute("src")===n+".mp4"+V) return; var at=vid.currentTime||0, on=!vid.paused; vid.poster=n+".webp"+V; vid.src=n+".mp4"+V; if(at) vid.currentTime=at; if(on) vid.play().catch(function(){}); };
     cut(); cuts.forEach(function(c){ matchMedia(c[0]).addEventListener("change",cut); });
     var label=function(){ vb.textContent=vid.paused?(vid.currentTime?"Play":"Watch it work"):"Pause"; $("tour").classList.toggle("on",!vid.paused); };
     var play=function(){ var p=vid.play(); if(p) p.catch(label); };
